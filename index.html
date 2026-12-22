@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pontos Itapaci</title>
+<meta name="description" content="Pontos suspeitos de Itapaci/GO — equipe autorizada.">
+<meta name="theme-color" content="#101418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pontos Itapaci">
+<style>
+:root{
+  --bg:#101418; --card:#1b222b; --card2:#232d38; --text:#edf1f5; --muted:#9fb0c0;
+  --accent:#e8b33c; --accent-text:#141414; --danger:#e05252; --ok:#4caf7d;
+  --border:#394656; --radius:14px;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.45}
+body{padding-top:var(--safe-top)}
+a{color:var(--accent)}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text);background:var(--card);
+  border:1px solid var(--border);border-radius:10px;padding:12px;width:100%;
+  -webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239fb0c0' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-bottom))}
+.wrap.no-nav{padding-bottom:calc(32px + var(--safe-bottom))}
+header.top{display:flex;align-items:center;gap:12px;padding:8px 0 4px}
+header.top img{width:44px;height:44px;border-radius:10px}
+header.top h1{font-size:20px;margin:0}
+header.top .sub{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;margin:14px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--card2);color:var(--text);border:1px solid var(--border);
+  border-radius:10px;padding:12px 16px;min-height:48px;text-decoration:none;
+  font-weight:600;text-align:center}
+.btn:active{filter:brightness(1.2)}
+.btn.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.btn.danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+.btn.small{min-height:40px;padding:8px 12px;font-size:14px}
+.btn.block{display:flex;width:100%;margin-top:12px}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.tabs{display:flex;background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:4px;margin:16px 0 4px}
+.tabs button{flex:1;background:transparent;border:0;color:var(--muted);
+  padding:10px;border-radius:9px;font-weight:600}
+.tabs button.active{background:var(--card2);color:var(--text)}
+.msg{border-radius:10px;padding:12px 14px;margin:14px 0;font-size:14px;display:none}
+.msg.show{display:block}
+.msg.err{background:rgba(224,82,82,.14);border:1px solid var(--danger);color:#ffb3b3}
+.msg.ok{background:rgba(76,175,125,.14);border:1px solid var(--ok);color:#b7e6cd}
+.msg.info{background:rgba(232,179,60,.12);border:1px solid var(--accent);color:#f5d98b}
+.muted{color:var(--muted);font-size:14px}
+.center{text-align:center}
+.big-emoji{font-size:52px;text-align:center;margin:18px 0 4px}
+.stats{display:flex;gap:10px;margin:14px 0}
+.stat{flex:1;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:12px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span{color:var(--muted);font-size:12px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.filters select{padding:10px 36px 10px 12px;font-size:14px}
+.ponto{background:var(--card);border:1px solid var(--border);border-left:6px solid var(--muted);
+  border-radius:var(--radius);padding:14px 16px;margin:12px 0;width:100%;
+  text-align:left;color:var(--text)}
+.ponto h3{margin:0 0 4px;font-size:17px;word-break:break-word}
+.ponto .meta{color:var(--muted);font-size:13px;word-break:break-word}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.badge{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;
+  border:1px solid var(--border);color:var(--muted)}
+.badge.risco-critico{color:#fff;background:#c62828;border-color:#c62828}
+.badge.risco-alto{color:#fff;background:#ef6c00;border-color:#ef6c00}
+.badge.risco-medio{color:#141414;background:var(--accent);border-color:var(--accent)}
+.badge.risco-baixo{color:#fff;background:#2e7d32;border-color:#2e7d32}
+.badge.excluido{color:#ffb3b3;border-color:var(--danger)}
+.kv{margin:10px 0}
+.kv b{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.04em;margin-bottom:2px}
+.kv div{word-break:break-word;white-space:pre-wrap}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(16,20,24,.96);
+  border-top:1px solid var(--border);display:flex;
+  padding:6px 8px calc(6px + var(--safe-bottom));z-index:20}
+nav.bottom button{flex:1;background:transparent;border:0;color:var(--muted);
+  padding:8px 2px;font-size:12px;font-weight:600;border-radius:10px}
+nav.bottom button .ic{display:block;font-size:20px;line-height:1.2}
+nav.bottom button.active{color:var(--accent)}
+.view{display:none}
+.view.active{display:block}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;animation:girar .8s linear infinite;
+  vertical-align:-3px;margin-right:8px}
+@keyframes girar{to{transform:rotate(360deg)}}
+.install-hint{background:var(--card);border:1px dashed var(--accent);
+  border-radius:var(--radius);padding:14px 16px;margin:14px 0;font-size:14px}
+.coords-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:14px;color:var(--text)}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+h2{font-size:19px;margin:18px 0 6px}
+.profile-card h3{margin:0 0 2px;word-break:break-word}
+@media (max-width:380px){.filters{grid-template-columns:1fr}.stats{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap no-nav" id="wrap">
+  <header class="top">
+    <img src="icons/icon-192.png" alt="">
+    <div>
+      <h1>Pontos Itapaci</h1>
+      <div class="sub" id="header-sub">Equipe autorizada — Itapaci/GO</div>
+    </div>
+  </header>
+  <div class="msg" id="global-msg" role="alert"></div>
+  <main id="app"></main>
+</div>
+<nav class="bottom" id="bottom-nav" hidden></nav>
+<script>
+"use strict";
+/* =====================================================================
+   Pontos Itapaci — versão web/PWA (iPhone e qualquer navegador)
+   Mesmo servidor Supabase do app Android: mesmos cadastros, mesmos
+   pontos, mesma aprovação do administrador.
+   A chave publishable abaixo é pública por desenho; quem protege os
+   dados são as políticas RLS no banco. Nunca coloque aqui a chave
+   secret/service_role nem a senha do banco.
+   ===================================================================== */
+var SUPABASE_URL = "https://pxlywvproeeaunpmrnsj.supabase.co";
+var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ToE7Tp0YMhVfwglJaRDDmw_Ur-Tri6H";
+
+var CATEGORIAS = ["Tráfico de drogas","Furto/roubo","Receptação","Veículo suspeito",
+  "Pessoas suspeitas","Imóvel abandonado","Desordem","Outro"];
+var RISCOS = ["Baixo","Médio","Alto","Crítico"];
+var STATUS_PONTO = ["Em observação","Confirmado","Em monitoramento","Resolvido","Arquivado"];
+var ITAPACI = { lat: -14.96648, lng: -49.54718 };
+var SESSION_KEY = "pontos-itapaci-session-v1";
+
+/* ---------------- utilidades de DOM (sem innerHTML com dados) ---------------- */
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = String(text);
+  return e;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function $(id) { return document.getElementById(id); }
+
+var msgTimer = null;
+function showMsg(text, kind) {
+  var m = $("global-msg");
+  m.className = "msg show " + (kind || "info");
+  m.textContent = text;
+  m.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (msgTimer) clearTimeout(msgTimer);
+  if (kind === "ok") msgTimer = setTimeout(hideMsg, 6000);
+}
+function hideMsg() { $("global-msg").className = "msg"; $("global-msg").textContent = ""; }
+
+function fmtDate(iso) {
+  if (!iso) return "—";
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("pt-BR") + " " +
+    d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+function riscoClass(r) {
+  return r === "Crítico" ? "risco-critico" : r === "Alto" ? "risco-alto" :
+         r === "Médio" ? "risco-medio" : "risco-baixo";
+}
+function riscoPeso(r) {
+  return r === "Crítico" ? 4 : r === "Alto" ? 3 : r === "Médio" ? 2 : 1;
+}
+function papelLabel(p) {
+  return p === "admin" ? "Administrador" : p === "operador" ? "Operador" : "Visualizador";
+}
+function statusLabel(s) {
+  return s === "aprovado" ? "Aprovado" : s === "recusado" ? "Recusado" :
+         s === "desativado" ? "Desativado" : "Aguardando aprovação";
+}
+function uuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  var b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  var h = Array.from(b, function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
+}
+/* ---------------- sessão ---------------- */
+var session = null;   // {access_token, refresh_token, expires_at, user:{id,email}}
+var myProfile = null; // linha de public.profiles
+var pontos = [];
+var profiles = [];
+var currentView = "pontos";
+var filters = { busca: "", status: "", categoria: "", risco: "", ordem: "risco", excluidos: false };
+
+function saveSession() {
+  try {
+    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch (e) { /* modo privado: sessão só nesta aba */ }
+}
+function loadSession() {
+  try {
+    var raw = localStorage.getItem(SESSION_KEY);
+    if (raw) session = JSON.parse(raw);
+  } catch (e) { session = null; }
+  if (session && (!session.access_token || !session.user || !session.user.id)) session = null;
+}
+function setSessionFromAuth(data, emailFallback) {
+  var user = data.user || (data.id && data.email ? data : null);
+  session = {
+    access_token: data.access_token || "",
+    refresh_token: data.refresh_token || "",
+    expires_at: data.expires_at || (data.expires_in ? Math.floor(Date.now()/1000) + data.expires_in : 0),
+    user: { id: user ? user.id : "", email: user && user.email ? user.email : (emailFallback || "") }
+  };
+  if (!session.access_token) session = null;
+  saveSession();
+}
+
+/* ---------------- HTTP / API Supabase ---------------- */
+function apiError(status, data) {
+  var detail = "";
+  if (data && typeof data === "object") {
+    detail = data.error_description || data.msg || data.message || data.error || data.hint || "";
+    if (typeof detail !== "string") detail = "";
+  }
+  var low = detail.toLowerCase();
+  var msg;
+  if (low.indexOf("invalid login credentials") >= 0)
+    msg = "E-mail ou senha incorretos. Confira e tente de novo.";
+  else if (low.indexOf("email not confirmed") >= 0)
+    msg = "Seu e-mail ainda não foi confirmado. Abra o link enviado para a sua caixa de entrada e depois faça login.";
+  else if (low.indexOf("already registered") >= 0 || low.indexOf("already exists") >= 0)
+    msg = "Este e-mail já tem cadastro. Tente fazer login.";
+  else if (low.indexOf("password") >= 0 && (low.indexOf("weak") >= 0 || low.indexOf("least") >= 0 || low.indexOf("short") >= 0))
+    msg = "Senha muito fraca ou curta. Use pelo menos 6 caracteres.";
+  else if (low.indexOf("invalid email") >= 0 || low.indexOf("unable to validate email") >= 0)
+    msg = "E-mail inválido. Confira o endereço digitado.";
+  else if (low.indexOf("rate limit") >= 0 || status === 429)
+    msg = "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.";
+  else if (status === 403 && detail && low.indexOf("permission denied") < 0 &&
+           low.indexOf("row-level security") < 0)
+    msg = detail; // regra de negócio do banco, já em pt-BR
+  else if (status === 401 || status === 403)
+    msg = "Sessão expirada ou sem permissão para esta ação. Saia e entre novamente; se persistir, fale com o administrador.";
+  else if (status === 409)
+    msg = "Conflito no servidor: este registro já existe.";
+  else if (status >= 500)
+    msg = "O servidor retornou um erro (" + status + "). Tente novamente em alguns minutos.";
+  else if (detail)
+    msg = "Erro do servidor (" + status + "): " + detail;
+  else
+    msg = "Erro do servidor (código " + status + "). Tente novamente.";
+  var err = new Error(msg);
+  err.status = status;
+  return err;
+}
+
+function rawFetch(method, path, body, bearer, prefer) {
+  var headers = { "apikey": SUPABASE_PUBLISHABLE_KEY, "Accept": "application/json" };
+  if (bearer) headers["Authorization"] = "Bearer " + bearer;
+  if (prefer) headers["Prefer"] = prefer;
+  var opts = { method: method, headers: headers };
+  if (body !== undefined && body !== null) {
+    headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  return fetch(SUPABASE_URL + path, opts).then(function (resp) {
+    return resp.text().then(function (text) {
+      var data = null;
+      if (text) { try { data = JSON.parse(text); } catch (e) { data = null; } }
+      return { status: resp.status, data: data };
+    });
+  }, function () {
+    throw new Error("Sem conexão com o servidor. Verifique sua internet e tente de novo.");
+  });
+}
+function checked(method, path, body, bearer, prefer) {
+  return rawFetch(method, path, body, bearer, prefer).then(function (r) {
+    if (r.status < 200 || r.status >= 300) throw apiError(r.status, r.data);
+    return r.data;
+  });
+}
+
+var refreshPromise = null;
+function refreshSession() {
+  if (!session || !session.refresh_token) return Promise.reject(new Error("sem refresh token"));
+  if (refreshPromise) return refreshPromise;
+  var rt = session.refresh_token;
+  refreshPromise = checked("POST", "/auth/v1/token?grant_type=refresh_token",
+      { refresh_token: rt }, null, null)
+    .then(function (data) {
+      setSessionFromAuth(data, session && session.user ? session.user.email : "");
+      refreshPromise = null;
+      if (!session) throw new Error("sessão inválida");
+      return session;
+    }, function (e) { refreshPromise = null; throw e; });
+  return refreshPromise;
+}
+/* Chamada autenticada: renova o token se estiver vencendo e tenta 1 vez após 401. */
+function authed(method, path, body, prefer) {
+  if (!session) return Promise.reject(new Error("Você não está logado."));
+  var soon = session.expires_at && (session.expires_at - Math.floor(Date.now()/1000) < 60);
+  var start = soon ? refreshSession().catch(function () { return session; })
+                   : Promise.resolve(session);
+  return start.then(function () {
+    return rawFetch(method, path, body, session.access_token, prefer);
+  }).then(function (r) {
+    if (r.status === 401 && session && session.refresh_token) {
+      return refreshSession().then(function () {
+        return rawFetch(method, path, body, session.access_token, prefer);
+      });
+    }
+    return r;
+  }).then(function (r) {
+    if (r.status < 200 || r.status >= 300) throw apiError(r.status, r.data);
+    return r.data;
+  });
+}
+
+function signUp(nome, telefone, email, senha) {
+  var meta = { nome: nome };
+  if (telefone) meta.telefone = telefone;
+  return checked("POST", "/auth/v1/signup",
+    { email: email, password: senha, data: meta }, null, null);
+}
+function signIn(email, senha) {
+  return checked("POST", "/auth/v1/token?grant_type=password",
+    { email: email, password: senha }, null, null);
+}
+function recoverPassword(email) {
+  var redirect = location.origin + location.pathname;
+  return checked("POST", "/auth/v1/recover?redirect_to=" + encodeURIComponent(redirect),
+    { email: email }, null, null);
+}
+function updatePassword(novaSenha, accessToken) {
+  return checked("PUT", "/auth/v1/user", { password: novaSenha }, accessToken, null);
+}
+function signOutRemote() {
+  if (!session) return Promise.resolve();
+  return rawFetch("POST", "/auth/v1/logout", {}, session.access_token, null)
+    .catch(function () { return null; });
+}
+function fetchMyProfile() {
+  return authed("GET", "/rest/v1/profiles?id=eq." + encodeURIComponent(session.user.id) +
+    "&select=*", null, null).then(function (rows) {
+      return rows && rows.length ? rows[0] : null;
+    });
+}
+function fetchPontos() {
+  return authed("GET", "/rest/v1/pontos?select=*&order=updated_at.desc", null, null)
+    .then(function (rows) { pontos = rows || []; return pontos; });
+}
+function fetchProfiles() {
+  return authed("GET", "/rest/v1/profiles?select=*&order=created_at.desc", null, null)
+    .then(function (rows) { profiles = rows || []; return profiles; });
+}
+function patchProfile(id, patch) {
+  return authed("PATCH", "/rest/v1/profiles?id=eq." + encodeURIComponent(id),
+    patch, "return=representation").then(function (rows) {
+      if (!rows || !rows.length)
+        throw new Error("O servidor não confirmou a alteração (perfil não encontrado ou sem permissão).");
+      return rows[0];
+    });
+}
+function insertPonto(p) {
+  return authed("POST", "/rest/v1/pontos", p, "return=representation")
+    .then(function (rows) { return rows && rows[0]; });
+}
+function patchPonto(id, patch) {
+  return authed("PATCH", "/rest/v1/pontos?id=eq." + encodeURIComponent(id),
+    patch, "return=representation").then(function (rows) {
+      if (!rows || !rows.length)
+        throw new Error("O servidor não confirmou a alteração (ponto não encontrado ou sem permissão).");
+      return rows[0];
+    });
+}
+/* ---------------- coordenadas (mesmo parser do Android) ---------------- */
+function parseCoords(texto) {
+  if (!texto) return null;
+  var s = String(texto).trim();
+  if (!s) return null;
+  function valid(lat, lng) {
+    if ((lat < -90 || lat > 90) && lng >= -90 && lng <= 90 && lat >= -180 && lat <= 180) {
+      var t = lat; lat = lng; lng = t;
+    }
+    if (isNaN(lat) || isNaN(lng)) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    if (lat === 0 && lng === 0) return null;
+    return { lat: lat, lng: lng };
+  }
+  function hemi(v, h) {
+    if (!h) return v;
+    h = h.toUpperCase();
+    if (h === "S" || h === "W" || h === "O") return -Math.abs(v);
+    if (h === "N" || h === "E" || h === "L") return Math.abs(v);
+    return v;
+  }
+  var urlPatterns = [
+    /!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+    /@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/,
+    /[?&]q=(-?\d{1,3}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/i
+  ];
+  for (var i = 0; i < urlPatterns.length; i++) {
+    var m = s.match(urlPatterns[i]);
+    if (m) { var r = valid(parseFloat(m[1]), parseFloat(m[2])); if (r) return r; }
+  }
+  var dmsRe = /(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['′]\s*(\d{1,2}(?:[.,]\d+)?)\s*["″]?\s*([NSEWOL])?/gi;
+  var dms = [], md;
+  while ((md = dmsRe.exec(s)) !== null && dms.length < 2) {
+    var v = parseInt(md[1], 10) + parseInt(md[2], 10) / 60 +
+            parseFloat(md[3].replace(",", ".")) / 3600;
+    dms.push(hemi(v, md[4]));
+  }
+  if (dms.length === 2) { var r2 = valid(dms[0], dms[1]); if (r2) return r2; }
+  var decRe = /([+-]?\d{1,3}(?:[.,]\d+)?)\s*[°º]?\s*([NSEWOL])?(?![A-Za-z])/gi;
+  var vals = [], m2;
+  while ((m2 = decRe.exec(s)) !== null && vals.length < 2) {
+    var num = m2[1];
+    var hasDecimal = num.indexOf(".") >= 0 || num.indexOf(",") >= 0;
+    var hasSign = num.charAt(0) === "-" || num.charAt(0) === "+";
+    if (!hasDecimal && !hasSign && !m2[2] && s.length > 25) continue;
+    vals.push(hemi(parseFloat(num.replace(",", ".")), m2[2]));
+  }
+  if (vals.length < 2) return null;
+  return valid(vals[0], vals[1]);
+}
+function parseCoordField(v) {
+  if (v === null || v === undefined) return null;
+  var s = String(v).trim();
+  if (!s) return null;
+  var n = Number(s.replace(",", "."));
+  return isNaN(n) ? NaN : n;
+}
+function hasCoords(p) {
+  return p && p.latitude !== null && p.latitude !== undefined &&
+    p.longitude !== null && p.longitude !== undefined &&
+    !isNaN(Number(p.latitude)) && !isNaN(Number(p.longitude));
+}
+function mapsPinUrl(p) {
+  return "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent(Number(p.latitude).toFixed(6) + "," + Number(p.longitude).toFixed(6));
+}
+function mapsAddressUrl(p) {
+  var q = [p.endereco, p.bairro, "Itapaci, GO"].filter(Boolean).join(", ");
+  return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+}
+function mapsMarkUrl(lat, lng, zoom) {
+  return "https://www.google.com/maps/@?api=1&map_action=map&center=" +
+    lat.toFixed(6) + "," + lng.toFixed(6) + "&zoom=" + (zoom || 15);
+}
+
+/* ---------------- exportação KML / CSV ---------------- */
+function xmlEsc(s) {
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function htmlEsc(s) {
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/\]\]>/g, "]]&gt;").replace(/\r\n/g, "\n").replace(/\n/g, "<br/>");
+}
+function kmlColor(risco) {
+  return risco === "Crítico" ? "ff2828c6" : risco === "Alto" ? "ff006cef" :
+         risco === "Médio" ? "ff25a8f9" : "ff327d2e";
+}
+function kmlStyleId(risco) {
+  return risco === "Crítico" ? "risco-critico" : risco === "Alto" ? "risco-alto" :
+         risco === "Médio" ? "risco-medio" : "risco-baixo";
+}
+function buildKml(list) {
+  var pinos = list.filter(function (p) { return !p.deleted_at && hasCoords(p); })
+    .sort(function (a, b) {
+      var d = riscoPeso(b.risco) - riscoPeso(a.risco);
+      return d !== 0 ? d : String(a.titulo).localeCompare(String(b.titulo), "pt-BR");
+    });
+  var out = [];
+  out.push('<?xml version="1.0" encoding="UTF-8"?>');
+  out.push('<kml xmlns="http://www.opengis.net/kml/2.2">');
+  out.push("  <Document>");
+  out.push("    <name>Pontos suspeitos — Itapaci/GO</name>");
+  out.push("    <description>Pinos exportados do aplicativo Pontos Itapaci. " +
+    "Foto do momento da exportação: o Google My Maps não sincroniza " +
+    "automaticamente com o app; exporte e importe de novo para atualizar.</description>");
+  RISCOS.forEach(function (risco) {
+    out.push('    <Style id="' + kmlStyleId(risco) + '">');
+    out.push("      <IconStyle>");
+    out.push("        <color>" + kmlColor(risco) + "</color>");
+    out.push("        <scale>1.1</scale>");
+    out.push("        <Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-circle.png</href></Icon>");
+    out.push("      </IconStyle>");
+    out.push("      <LabelStyle><scale>0.9</scale></LabelStyle>");
+    out.push("    </Style>");
+  });
+  ["Crítico","Alto","Médio","Baixo"].forEach(function (risco) {
+    var doRisco = pinos.filter(function (p) { return p.risco === risco; });
+    if (!doRisco.length) return;
+    out.push("    <Folder>");
+    out.push("      <name>Risco " + xmlEsc(risco) + " (" + doRisco.length + ")</name>");
+    doRisco.forEach(function (p) {
+      var desc = "<b>Categoria:</b> " + htmlEsc(p.categoria) + "<br/>" +
+        "<b>Risco:</b> " + htmlEsc(p.risco) + "<br/>" +
+        "<b>Status:</b> " + htmlEsc(p.status) + "<br/>";
+      if (p.bairro) desc += "<b>Bairro:</b> " + htmlEsc(p.bairro) + "<br/>";
+      if (p.endereco) desc += "<b>Endereço/referência:</b> " + htmlEsc(p.endereco) + "<br/>";
+      if (p.observacoes) desc += "<b>Observações:</b> " + htmlEsc(p.observacoes) + "<br/>";
+      if (p.fonte) desc += "<b>Fonte/responsável:</b> " + htmlEsc(p.fonte) + "<br/>";
+      desc += "<i>Pontos Itapaci — Itapaci/GO</i>";
+      out.push("      <Placemark>");
+      out.push("        <name>" + xmlEsc(p.titulo) + "</name>");
+      out.push("        <description><![CDATA[" + desc + "]]></description>");
+      out.push("        <styleUrl>#" + kmlStyleId(p.risco) + "</styleUrl>");
+      out.push("        <ExtendedData>");
+      [["categoria", p.categoria], ["risco", p.risco], ["status", p.status],
+       ["bairro", p.bairro], ["endereco", p.endereco]].forEach(function (pair) {
+        if (pair[1]) out.push('          <Data name="' + xmlEsc(pair[0]) + '"><value>' +
+          xmlEsc(pair[1]) + "</value></Data>");
+      });
+      out.push("        </ExtendedData>");
+      out.push("        <Point><coordinates>" +
+        Number(p.longitude).toFixed(6) + "," + Number(p.latitude).toFixed(6) +
+        ",0</coordinates></Point>");
+      out.push("      </Placemark>");
+    });
+    out.push("    </Folder>");
+  });
+  out.push("  </Document>");
+  out.push("</kml>");
+  return { kml: out.join("\n"), count: pinos.length };
+}
+function csvCell(v) {
+  var s = v === null || v === undefined ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // evita fórmula ao abrir em planilha
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+function buildCsv(list) {
+  var head = ["titulo","bairro","endereco","categoria","risco","status",
+    "latitude","longitude","observacoes","fonte","criado_em","atualizado_em"];
+  var lines = [head.join(";")];
+  list.filter(function (p) { return !p.deleted_at; }).forEach(function (p) {
+    lines.push([p.titulo, p.bairro, p.endereco, p.categoria, p.risco, p.status,
+      hasCoords(p) ? Number(p.latitude).toFixed(6) : "",
+      hasCoords(p) ? Number(p.longitude).toFixed(6) : "",
+      p.observacoes, p.fonte, p.created_at, p.updated_at].map(csvCell).join(";"));
+  });
+  return "\ufeff" + lines.join("\r\n");
+}
+function downloadFile(filename, content, mime) {
+  var blob = new Blob([content], { type: mime });
+  if (navigator.share && navigator.canShare) {
+    try {
+      var file = new File([blob], filename, { type: mime });
+      if (navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: filename }).catch(function () {});
+        return;
+      }
+    } catch (e) { /* cai para download comum */ }
+  }
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+}
+/* ---------------- telas ---------------- */
+function canWrite() {
+  return myProfile && myProfile.status === "aprovado" &&
+    (myProfile.papel === "admin" || myProfile.papel === "operador") && !myProfile.is_demo;
+}
+function isAdmin() {
+  return myProfile && myProfile.status === "aprovado" &&
+    myProfile.papel === "admin" && !myProfile.is_demo;
+}
+function field(labelText, input) {
+  var wrap = el("div");
+  var lab = el("label", null, labelText);
+  if (input.id) lab.htmlFor = input.id;
+  wrap.appendChild(lab);
+  wrap.appendChild(input);
+  return wrap;
+}
+function textInput(id, type, placeholder, autocomplete) {
+  var i = el("input");
+  i.id = id; i.type = type || "text";
+  if (placeholder) i.placeholder = placeholder;
+  if (autocomplete) i.autocomplete = autocomplete;
+  return i;
+}
+function selectInput(id, options, value, includeAllLabel) {
+  var s = el("select"); s.id = id;
+  if (includeAllLabel) {
+    var o0 = el("option", null, includeAllLabel); o0.value = ""; s.appendChild(o0);
+  }
+  options.forEach(function (opt) {
+    var o = el("option", null, opt); o.value = opt; s.appendChild(o);
+  });
+  if (value) s.value = value;
+  return s;
+}
+function busy(btn, on, label) {
+  if (!btn) return;
+  btn.disabled = !!on;
+  if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || "Aguarde…"; }
+  else if (btn.dataset.label) btn.textContent = btn.dataset.label;
+}
+function installHint() {
+  var standalone = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  if (standalone) return null;
+  var isiOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  var box = el("div", "install-hint");
+  box.appendChild(el("b", null, "📱 Usar como aplicativo no iPhone"));
+  box.appendChild(el("div", null, isiOS
+    ? "No Safari, toque em Compartilhar (quadrado com seta) e depois em “Adicionar à Tela de Início”. O ícone fica igual a um app, sem App Store."
+    : "No navegador, abra o menu e toque em “Adicionar à tela inicial” / “Instalar aplicativo”."));
+  return box;
+}
+
+function renderAuth(tab) {
+  hideMsg();
+  $("bottom-nav").hidden = true;
+  $("wrap").className = "wrap no-nav";
+  $("header-sub").textContent = "Equipe autorizada — Itapaci/GO";
+  var app = $("app"); clear(app);
+  var hint = installHint(); if (hint) app.appendChild(hint);
+
+  var tabs = el("div", "tabs");
+  [["entrar", "Entrar"], ["cadastrar", "Cadastrar"]].forEach(function (t) {
+    var b = el("button", tab === t[0] ? "active" : "", t[1]);
+    b.type = "button";
+    b.addEventListener("click", function () { renderAuth(t[0]); });
+    tabs.appendChild(b);
+  });
+  app.appendChild(tabs);
+  var card = el("div", "card");
+  app.appendChild(card);
+
+  if (tab === "cadastrar") {
+    card.appendChild(el("p", "muted",
+      "Cadastro aberto para a equipe. Depois de cadastrar, sua conta fica " +
+      "aguardando a aprovação do administrador — antes disso você não vê nenhum ponto."));
+    var nome = textInput("f-nome", "text", "Seu nome completo", "name");
+    var tel = textInput("f-tel", "tel", "(62) 9 9999-9999", "tel");
+    var email = textInput("f-email", "email", "voce@email.com", "email");
+    var senha = textInput("f-senha", "password", "Mínimo 6 caracteres", "new-password");
+    card.appendChild(field("Nome completo *", nome));
+    card.appendChild(field("Telefone (opcional)", tel));
+    card.appendChild(field("E-mail *", email));
+    card.appendChild(field("Senha *", senha));
+    var btn = el("button", "btn primary block", "Cadastrar");
+    btn.type = "button";
+    btn.addEventListener("click", function () {
+      var n = nome.value.trim(), e = email.value.trim(), s = senha.value;
+      if (!n) return showMsg("Informe seu nome.", "err");
+      if (!e || e.indexOf("@") < 0) return showMsg("Informe um e-mail válido.", "err");
+      if (s.length < 6) return showMsg("A senha precisa ter pelo menos 6 caracteres.", "err");
+      busy(btn, true, "Cadastrando…");
+      signUp(n, tel.value.trim(), e, s).then(function (data) {
+        if (data && data.access_token) {
+          setSessionFromAuth(data, e);
+          showMsg("Cadastro feito! Agora é só aguardar a aprovação do administrador.", "ok");
+          boot();
+        } else {
+          renderAuth("entrar");
+          showMsg("Cadastro feito! Se o sistema pedir confirmação de e-mail, " +
+            "abra o link na sua caixa de entrada. Depois faça login e aguarde a aprovação.", "ok");
+        }
+      }).catch(function (err) {
+        busy(btn, false);
+        showMsg(err.message, "err");
+      });
+    });
+    card.appendChild(btn);
+  } else if (tab === "recuperar") {
+    card.appendChild(el("p", "muted",
+      "Informe o e-mail do cadastro. Enviaremos um link para você criar uma nova senha."));
+    var emailR = textInput("f-email", "email", "voce@email.com", "email");
+    card.appendChild(field("E-mail *", emailR));
+    var btnR = el("button", "btn primary block", "Enviar link de recuperação");
+    btnR.type = "button";
+    btnR.addEventListener("click", function () {
+      var e = emailR.value.trim();
+      if (!e || e.indexOf("@") < 0) return showMsg("Informe um e-mail válido.", "err");
+      busy(btnR, true, "Enviando…");
+      recoverPassword(e).then(function () {
+        renderAuth("entrar");
+        showMsg("Se este e-mail tiver cadastro, o link de recuperação foi enviado. " +
+          "Confira a caixa de entrada e o spam.", "ok");
+      }).catch(function (err) {
+        busy(btnR, false);
+        showMsg(err.message, "err");
+      });
+    });
+    card.appendChild(btnR);
+    var back = el("button", "btn block", "Voltar para o login");
+    back.type = "button";
+    back.addEventListener("click", function () { renderAuth("entrar"); });
+    card.appendChild(back);
+  } else {
+    var emailL = textInput("f-email", "email", "voce@email.com", "email");
+    var senhaL = textInput("f-senha", "password", "Sua senha", "current-password");
+    card.appendChild(field("E-mail", emailL));
+    card.appendChild(field("Senha", senhaL));
+    var btnL = el("button", "btn primary block", "Entrar");
+    btnL.type = "button";
+    function doLogin() {
+      var e = emailL.value.trim(), s = senhaL.value;
+      if (!e || !s) return showMsg("Informe e-mail e senha.", "err");
+      busy(btnL, true, "Entrando…");
+      signIn(e, s).then(function (data) {
+        setSessionFromAuth(data, e);
+        boot();
+      }).catch(function (err) {
+        busy(btnL, false);
+        showMsg(err.message, "err");
+      });
+    }
+    btnL.addEventListener("click", doLogin);
+    senhaL.addEventListener("keydown", function (ev) { if (ev.key === "Enter") doLogin(); });
+    card.appendChild(btnL);
+    var forgot = el("button", "btn block", "Esqueci minha senha");
+    forgot.type = "button";
+    forgot.addEventListener("click", function () { renderAuth("recuperar"); });
+    card.appendChild(forgot);
+    card.appendChild(el("p", "muted center",
+      "Mesmo login do aplicativo Android. Quem ainda não tem cadastro, toque em Cadastrar."));
+  }
+}
+
+function renderRecovery(accessToken) {
+  $("bottom-nav").hidden = true;
+  $("wrap").className = "wrap no-nav";
+  var app = $("app"); clear(app);
+  var card = el("div", "card");
+  card.appendChild(el("h2", null, "Criar nova senha"));
+  var s1 = textInput("f-senha1", "password", "Nova senha (mínimo 6 caracteres)", "new-password");
+  var s2 = textInput("f-senha2", "password", "Repita a nova senha", "new-password");
+  card.appendChild(field("Nova senha", s1));
+  card.appendChild(field("Confirmar nova senha", s2));
+  var btn = el("button", "btn primary block", "Salvar nova senha");
+  btn.type = "button";
+  btn.addEventListener("click", function () {
+    if (s1.value.length < 6) return showMsg("A senha precisa ter pelo menos 6 caracteres.", "err");
+    if (s1.value !== s2.value) return showMsg("As senhas não conferem.", "err");
+    busy(btn, true, "Salvando…");
+    updatePassword(s1.value, accessToken).then(function () {
+      history.replaceState(null, "", location.pathname + location.search);
+      renderAuth("entrar");
+      showMsg("Senha alterada. Faça login com a nova senha.", "ok");
+    }).catch(function (err) {
+      busy(btn, false);
+      showMsg(err.message + " Se o link expirou, peça um novo em “Esqueci minha senha”.", "err");
+    });
+  });
+  card.appendChild(btn);
+  app.appendChild(card);
+}
+
+function renderWaiting() {
+  hideMsg();
+  $("bottom-nav").hidden = true;
+  $("wrap").className = "wrap no-nav";
+  $("header-sub").textContent = myProfile.nome + " • " + papelLabel(myProfile.papel);
+  var app = $("app"); clear(app);
+  var card = el("div", "card center");
+  var st = myProfile.status;
+  card.appendChild(el("div", "big-emoji",
+    st === "pendente" ? "⏳" : st === "recusado" ? "🚫" : "🔒"));
+  card.appendChild(el("h2", null,
+    st === "pendente" ? "Aguardando aprovação" :
+    st === "recusado" ? "Cadastro recusado" : "Conta desativada"));
+  card.appendChild(el("p", "muted",
+    st === "pendente"
+      ? "Seu cadastro foi recebido, " + myProfile.nome + ". Avise o administrador " +
+        "(Fabio) informando seu nome e e-mail para ele aprovar seu acesso. " +
+        "Enquanto isso, nenhum ponto fica visível."
+      : st === "recusado"
+      ? "Seu cadastro não foi aprovado pelo administrador. Se foi engano, fale com ele."
+      : "Sua conta foi desativada pelo administrador. Fale com ele para reativar."));
+  card.appendChild(el("p", "muted", myProfile.email));
+  var check = el("button", "btn primary block", "Verificar novamente");
+  check.type = "button";
+  check.addEventListener("click", function () { busy(check, true, "Verificando…"); boot(); });
+  card.appendChild(check);
+  var out = el("button", "btn block", "Sair");
+  out.type = "button";
+  out.addEventListener("click", doLogout);
+  card.appendChild(out);
+  app.appendChild(card);
+  var hint = installHint(); if (hint) app.appendChild(hint);
+}
+
+function doLogout() {
+  signOutRemote().then(function () {
+    session = null; myProfile = null; pontos = []; profiles = [];
+    saveSession();
+    renderAuth("entrar");
+    showMsg("Você saiu da conta.", "ok");
+  });
+}
+
+function renderNav() {
+  var nav = $("bottom-nav");
+  clear(nav);
+  nav.hidden = false;
+  $("wrap").className = "wrap";
+  var items = [["pontos", "📍", "Pontos"]];
+  if (canWrite()) items.push(["novo", "➕", "Novo"]);
+  if (isAdmin()) items.push(["admin", "👥", "Equipe"]);
+  items.push(["conta", "👤", "Conta"]);
+  items.forEach(function (it) {
+    var b = el("button", currentView === it[0] ? "active" : "");
+    b.type = "button";
+    b.appendChild(el("span", "ic", it[1]));
+    b.appendChild(el("span", null, it[2]));
+    b.addEventListener("click", function () { go(it[0]); });
+    nav.appendChild(b);
+  });
+}
+function go(view, arg) {
+  currentView = view;
+  hideMsg();
+  renderNav();
+  window.scrollTo(0, 0);
+  if (view === "pontos") renderList();
+  else if (view === "novo") renderEdit(null);
+  else if (view === "admin") renderAdmin();
+  else if (view === "conta") renderAccount();
+  else if (view === "detalhe") renderDetail(arg);
+  else if (view === "editar") renderEdit(arg);
+}
+function filteredPontos() {
+  var q = filters.busca.trim().toLowerCase();
+  var list = pontos.filter(function (p) {
+    if (p.deleted_at && !filters.excluidos) return false;
+    if (filters.status && p.status !== filters.status) return false;
+    if (filters.categoria && p.categoria !== filters.categoria) return false;
+    if (filters.risco && p.risco !== filters.risco) return false;
+    if (q) {
+      var hay = [p.titulo, p.bairro, p.endereco, p.categoria, p.observacoes, p.fonte]
+        .join(" ").toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  list.sort(function (a, b) {
+    if (filters.ordem === "titulo")
+      return String(a.titulo).localeCompare(String(b.titulo), "pt-BR");
+    if (filters.ordem === "recente")
+      return String(b.updated_at || "").localeCompare(String(a.updated_at || ""));
+    var d = riscoPeso(b.risco) - riscoPeso(a.risco);
+    return d !== 0 ? d : String(b.updated_at || "").localeCompare(String(a.updated_at || ""));
+  });
+  return list;
+}
+
+function renderList() {
+  $("header-sub").textContent = myProfile.nome + " • " + papelLabel(myProfile.papel);
+  var app = $("app"); clear(app);
+  var ativos = pontos.filter(function (p) { return !p.deleted_at; });
+  var stats = el("div", "stats");
+  [[ativos.length, "pontos ativos"],
+   [ativos.filter(function (p) { return p.status === "Em observação" || p.status === "Em monitoramento"; }).length, "em observação"],
+   [ativos.filter(function (p) { return p.risco === "Alto" || p.risco === "Crítico"; }).length, "risco alto/crítico"]
+  ].forEach(function (s) {
+    var d = el("div", "stat");
+    d.appendChild(el("b", null, s[0]));
+    d.appendChild(el("span", null, s[1]));
+    stats.appendChild(d);
+  });
+  app.appendChild(stats);
+
+  var busca = textInput("f-busca", "search", "Buscar por título, bairro, endereço…", "off");
+  busca.value = filters.busca;
+  busca.addEventListener("input", function () {
+    filters.busca = busca.value;
+    renderListItems(listBox);
+  });
+  app.appendChild(busca);
+
+  var fbox = el("div", "filters");
+  var fStatus = selectInput("f-status", STATUS_PONTO, filters.status, "Status: todos");
+  var fCat = selectInput("f-categoria", CATEGORIAS, filters.categoria, "Categoria: todas");
+  var fRisco = selectInput("f-risco", RISCOS, filters.risco, "Risco: todos");
+  var fOrdem = el("select"); fOrdem.id = "f-ordem";
+  [["risco", "Ordenar: maior risco"], ["recente", "Ordenar: mais recentes"],
+   ["titulo", "Ordenar: título A–Z"]].forEach(function (o) {
+    var opt = el("option", null, o[1]); opt.value = o[0]; fOrdem.appendChild(opt);
+  });
+  fOrdem.value = filters.ordem;
+  [[fStatus, "status"], [fCat, "categoria"], [fRisco, "risco"], [fOrdem, "ordem"]]
+    .forEach(function (pair) {
+      pair[0].addEventListener("change", function () {
+        filters[pair[1]] = pair[0].value;
+        renderListItems(listBox);
+      });
+      fbox.appendChild(pair[0]);
+    });
+  app.appendChild(fbox);
+
+  if (isAdmin()) {
+    var checkWrap = el("label", "check");
+    var chk = el("input"); chk.type = "checkbox"; chk.checked = filters.excluidos;
+    chk.addEventListener("change", function () {
+      filters.excluidos = chk.checked;
+      renderListItems(listBox);
+    });
+    checkWrap.appendChild(chk);
+    checkWrap.appendChild(el("span", null, "Mostrar pontos excluídos (só admin)"));
+    app.appendChild(checkWrap);
+  }
+
+  var actions = el("div", "row");
+  var refresh = el("button", "btn small", "🔄 Atualizar");
+  refresh.type = "button";
+  refresh.addEventListener("click", function () {
+    busy(refresh, true, "Atualizando…");
+    fetchPontos().then(function () { renderList(); })
+      .catch(function (e) { busy(refresh, false); showMsg(e.message, "err"); });
+  });
+  actions.appendChild(refresh);
+  var expKml = el("button", "btn small", "🗺️ Exportar KML");
+  expKml.type = "button";
+  expKml.addEventListener("click", function () {
+    var r = buildKml(pontos);
+    if (!r.count) return showMsg("Nenhum ponto ativo com coordenadas para exportar.", "info");
+    downloadFile("pontos-itapaci.kml", r.kml, "application/vnd.google-earth.kml+xml");
+    showMsg("KML com " + r.count + " pino(s) gerado. Importe em google.com/mymaps " +
+      "para ver todos juntos. Atenção: o arquivo mostra os pontos a quem tiver acesso a ele.", "ok");
+  });
+  actions.appendChild(expKml);
+  var expCsv = el("button", "btn small", "⬇️ Exportar CSV");
+  expCsv.type = "button";
+  expCsv.addEventListener("click", function () {
+    downloadFile("pontos-itapaci.csv", buildCsv(pontos), "text/csv;charset=utf-8");
+    showMsg("CSV gerado com os pontos ativos. Guarde o arquivo em local seguro.", "ok");
+  });
+  actions.appendChild(expCsv);
+  app.appendChild(actions);
+
+  var listBox = el("div");
+  listBox.id = "list-box";
+  app.appendChild(listBox);
+  renderListItems(listBox);
+}
+
+function renderListItems(listBox) {
+  clear(listBox);
+  var list = filteredPontos();
+  listBox.appendChild(el("p", "muted", list.length + " ponto(s) encontrado(s)."));
+  if (!list.length) {
+    var empty = el("div", "card center");
+    empty.appendChild(el("div", "big-emoji", "📍"));
+    empty.appendChild(el("p", "muted", pontos.length
+      ? "Nenhum ponto bate com a busca/filtros."
+      : "Nenhum ponto cadastrado ainda." +
+        (canWrite() ? " Toque em Novo para cadastrar o primeiro." : "")));
+    listBox.appendChild(empty);
+    return;
+  }
+  list.forEach(function (p) {
+    var card = el("button", "ponto");
+    card.type = "button";
+    card.style.borderLeftColor =
+      p.risco === "Crítico" ? "#e05252" : p.risco === "Alto" ? "#e07b39" :
+      p.risco === "Médio" ? "#e8b33c" : "#4caf7d";
+    card.appendChild(el("h3", null, p.titulo));
+    var meta = [p.bairro, p.endereco].filter(Boolean).join(" • ");
+    if (meta) card.appendChild(el("div", "meta", meta));
+    card.appendChild(el("div", "meta",
+      (hasCoords(p) ? "📍 com coordenadas" : "⚠️ sem coordenadas") +
+      " • atualizado em " + fmtDate(p.updated_at)));
+    var badges = el("div", "badges");
+    badges.appendChild(el("span", "badge " + riscoClass(p.risco), "Risco " + p.risco));
+    badges.appendChild(el("span", "badge", p.categoria));
+    badges.appendChild(el("span", "badge", p.status));
+    if (p.deleted_at) badges.appendChild(el("span", "badge excluido", "Excluído"));
+    card.appendChild(badges);
+    card.addEventListener("click", function () { go("detalhe", p); });
+    listBox.appendChild(card);
+  });
+}
+
+function kv(labelText, value) {
+  if (value === null || value === undefined || value === "") return null;
+  var d = el("div", "kv");
+  d.appendChild(el("b", null, labelText));
+  d.appendChild(el("div", null, value));
+  return d;
+}
+
+function renderDetail(p) {
+  var app = $("app"); clear(app);
+  var back = el("button", "btn small", "← Voltar");
+  back.type = "button";
+  back.addEventListener("click", function () { go("pontos"); });
+  app.appendChild(back);
+
+  var card = el("div", "card");
+  card.appendChild(el("h2", null, p.titulo));
+  var badges = el("div", "badges");
+  badges.appendChild(el("span", "badge " + riscoClass(p.risco), "Risco " + p.risco));
+  badges.appendChild(el("span", "badge", p.categoria));
+  badges.appendChild(el("span", "badge", p.status));
+  if (p.deleted_at) badges.appendChild(el("span", "badge excluido",
+    "Excluído em " + fmtDate(p.deleted_at)));
+  card.appendChild(badges);
+  [kv("Bairro", p.bairro),
+   kv("Endereço / referência", p.endereco),
+   kv("Coordenadas", hasCoords(p)
+      ? Number(p.latitude).toFixed(6) + ", " + Number(p.longitude).toFixed(6) : "Sem coordenadas"),
+   kv("Observações", p.observacoes),
+   kv("Fonte / responsável", p.fonte),
+   kv("Cadastrado em", fmtDate(p.created_at)),
+   kv("Atualizado em", fmtDate(p.updated_at))
+  ].forEach(function (node) { if (node) card.appendChild(node); });
+  app.appendChild(card);
+
+  var mapBtn = el("a", "btn primary block",
+    hasCoords(p) ? "🗺️ Ver pino no Google Maps" : "🔎 Buscar endereço no Google Maps");
+  mapBtn.href = hasCoords(p) ? mapsPinUrl(p) : mapsAddressUrl(p);
+  mapBtn.target = "_blank"; mapBtn.rel = "noopener";
+  app.appendChild(mapBtn);
+
+  var share = el("button", "btn block", "Compartilhar resumo");
+  share.type = "button";
+  share.addEventListener("click", function () {
+    var text = "📍 " + p.titulo + "\n" +
+      [p.bairro, p.endereco].filter(Boolean).join(" • ") + "\n" +
+      p.categoria + " • Risco " + p.risco + " • " + p.status +
+      (hasCoords(p) ? "\n" + mapsPinUrl(p) : "");
+    if (navigator.share) navigator.share({ text: text }).catch(function () {});
+    else if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(function () {
+        showMsg("Resumo copiado.", "ok");
+      }, function () { showMsg("Não consegui copiar neste navegador.", "err"); });
+    else showMsg("Compartilhamento não disponível neste navegador.", "info");
+  });
+  app.appendChild(share);
+
+  if (canWrite() && !p.deleted_at) {
+    var edit = el("button", "btn block", "✏️ Editar ponto");
+    edit.type = "button";
+    edit.addEventListener("click", function () { go("editar", p); });
+    app.appendChild(edit);
+  }
+  var mine = session && p.created_by === session.user.id;
+  if (canWrite() && !p.deleted_at && (isAdmin() || mine)) {
+    var del = el("button", "btn danger block", "Excluir ponto");
+    del.type = "button";
+    del.addEventListener("click", function () {
+      if (!confirm("Excluir este ponto? Ele sai da lista da equipe " +
+                   "(o administrador pode restaurar depois).")) return;
+      busy(del, true, "Excluindo…");
+      patchPonto(p.id, { deleted_at: new Date().toISOString() }).then(function () {
+        return fetchPontos();
+      }).then(function () {
+        go("pontos");
+        showMsg("Ponto excluído.", "ok");
+      }).catch(function (e) { busy(del, false); showMsg(e.message, "err"); });
+    });
+    app.appendChild(del);
+  }
+  if (isAdmin() && p.deleted_at) {
+    var restore = el("button", "btn primary block", "Restaurar ponto");
+    restore.type = "button";
+    restore.addEventListener("click", function () {
+      busy(restore, true, "Restaurando…");
+      patchPonto(p.id, { deleted_at: null }).then(function () {
+        return fetchPontos();
+      }).then(function () {
+        go("pontos");
+        showMsg("Ponto restaurado.", "ok");
+      }).catch(function (e) { busy(restore, false); showMsg(e.message, "err"); });
+    });
+    app.appendChild(restore);
+  }
+}
+function renderEdit(p) {
+  var isNew = !p;
+  var app = $("app"); clear(app);
+  var back = el("button", "btn small", "← Voltar");
+  back.type = "button";
+  back.addEventListener("click", function () { go(isNew ? "pontos" : "detalhe", p); });
+  app.appendChild(back);
+  app.appendChild(el("h2", null, isNew ? "Novo ponto" : "Editar ponto"));
+
+  var card = el("div", "card");
+  var titulo = textInput("e-titulo", "text", "Ex.: Casa de venda na esquina", "off");
+  titulo.value = isNew ? "" : (p.titulo || "");
+  var bairro = textInput("e-bairro", "text", "Bairro / setor", "off");
+  bairro.value = isNew ? "" : (p.bairro || "");
+  var endereco = textInput("e-endereco", "text", "Rua, número, referência…", "off");
+  endereco.value = isNew ? "" : (p.endereco || "");
+  var categoria = selectInput("e-categoria", CATEGORIAS, isNew ? "Outro" : p.categoria);
+  var risco = selectInput("e-risco", RISCOS, isNew ? "Médio" : p.risco);
+  var status = selectInput("e-status", STATUS_PONTO, isNew ? "Em observação" : p.status);
+  card.appendChild(field("Título *", titulo));
+  card.appendChild(field("Bairro", bairro));
+  card.appendChild(field("Endereço / referência", endereco));
+  card.appendChild(field("Categoria", categoria));
+  var rr = el("div", "coords-row");
+  rr.appendChild(field("Risco", risco));
+  rr.appendChild(field("Status", status));
+  card.appendChild(rr);
+
+  var lat = textInput("e-lat", "text", "-14.966480", "off");
+  lat.inputMode = "decimal";
+  lat.value = !isNew && hasCoords(p) ? Number(p.latitude).toFixed(6) : "";
+  var lng = textInput("e-lng", "text", "-49.547180", "off");
+  lng.inputMode = "decimal";
+  lng.value = !isNew && hasCoords(p) ? Number(p.longitude).toFixed(6) : "";
+  var cr = el("div", "coords-row");
+  cr.appendChild(field("Latitude", lat));
+  cr.appendChild(field("Longitude", lng));
+  card.appendChild(cr);
+
+  function setCoords(c) {
+    lat.value = c.lat.toFixed(6);
+    lng.value = c.lng.toFixed(6);
+    showMsg("Coordenadas preenchidas: " + lat.value + ", " + lng.value, "ok");
+  }
+  var geoBtn = el("button", "btn block", "📍 Usar minha localização");
+  geoBtn.type = "button";
+  geoBtn.addEventListener("click", function () {
+    if (!navigator.geolocation)
+      return showMsg("Este navegador não oferece localização.", "err");
+    busy(geoBtn, true, "Localizando…");
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      busy(geoBtn, false);
+      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    }, function (err) {
+      busy(geoBtn, false);
+      showMsg(err && err.code === 1
+        ? "Permissão de localização negada. Libere a localização para este site nos ajustes do Safari."
+        : "Não consegui obter a localização. Verifique o GPS e tente de novo.", "err");
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  });
+  card.appendChild(geoBtn);
+
+  var markBtn = el("a", "btn block", "🗺️ Marcar no Google Maps");
+  markBtn.target = "_blank"; markBtn.rel = "noopener";
+  function refreshMarkUrl() {
+    var la = parseCoordField(lat.value), ln = parseCoordField(lng.value);
+    if (la !== null && ln !== null && !isNaN(la) && !isNaN(ln))
+      markBtn.href = mapsMarkUrl(la, ln, 17);
+    else if (endereco.value.trim() || bairro.value.trim())
+      markBtn.href = "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent([endereco.value.trim(), bairro.value.trim(), "Itapaci, GO"]
+          .filter(Boolean).join(", "));
+    else
+      markBtn.href = mapsMarkUrl(ITAPACI.lat, ITAPACI.lng, 15);
+  }
+  [lat, lng, endereco, bairro].forEach(function (i) {
+    i.addEventListener("input", refreshMarkUrl);
+  });
+  refreshMarkUrl();
+  card.appendChild(markBtn);
+  card.appendChild(el("p", "muted",
+    "No Google Maps, pressione e segure o local exato para soltar o pino, " +
+    "toque nas coordenadas mostradas para copiar, volte aqui e toque em “Colar coordenadas”."));
+
+  var pasteBox = textInput("e-paste", "text", "…ou cole aqui: -14.96648, -49.54718", "off");
+  card.appendChild(field("Colar coordenadas / link do Maps", pasteBox));
+  var pasteBtn = el("button", "btn block", "📋 Colar coordenadas");
+  pasteBtn.type = "button";
+  pasteBtn.addEventListener("click", function () {
+    function apply(text) {
+      var c = parseCoords(text);
+      if (c) { setCoords(c); refreshMarkUrl(); }
+      else showMsg("Não reconheci coordenadas nesse texto. Copie as coordenadas " +
+        "do pino no Google Maps (ex.: -14.96648, -49.54718) e tente de novo.", "err");
+    }
+    if (pasteBox.value.trim()) { apply(pasteBox.value); return; }
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(apply, function () {
+        showMsg("O Safari não liberou a leitura da área de transferência. " +
+          "Cole o texto no campo acima e toque de novo.", "info");
+        pasteBox.focus();
+      });
+    } else {
+      showMsg("Cole as coordenadas no campo acima e toque de novo.", "info");
+      pasteBox.focus();
+    }
+  });
+  card.appendChild(pasteBtn);
+
+  var pinBtn = el("button", "btn block", "👁️ Ver pino no Google Maps");
+  pinBtn.type = "button";
+  pinBtn.addEventListener("click", function () {
+    var la = parseCoordField(lat.value), ln = parseCoordField(lng.value);
+    if (la === null || ln === null || isNaN(la) || isNaN(ln))
+      return showMsg("Preencha latitude e longitude primeiro.", "info");
+    window.open(mapsPinUrl({ latitude: la, longitude: ln }), "_blank", "noopener");
+  });
+  card.appendChild(pinBtn);
+
+  var obs = el("textarea"); obs.id = "e-obs"; obs.rows = 4;
+  obs.placeholder = "O que foi observado, horários, veículos, pessoas…";
+  obs.value = isNew ? "" : (p.observacoes || "");
+  card.appendChild(field("Observações", obs));
+  var fonte = textInput("e-fonte", "text", "Quem informou / responsável", "off");
+  fonte.value = isNew ? "" : (p.fonte || "");
+  card.appendChild(field("Fonte / responsável", fonte));
+  app.appendChild(card);
+
+  var save = el("button", "btn primary block", isNew ? "Salvar ponto" : "Salvar alterações");
+  save.type = "button";
+  save.addEventListener("click", function () {
+    var t = titulo.value.trim();
+    if (!t) { showMsg("Informe o título do ponto.", "err"); titulo.focus(); return; }
+    var la = parseCoordField(lat.value), ln = parseCoordField(lng.value);
+    // Aceita o par colado num campo só.
+    if ((la === null) !== (ln === null)) {
+      var c = parseCoords(lat.value) || parseCoords(lng.value);
+      if (c) { la = c.lat; ln = c.lng; }
+    }
+    if ((la === null) !== (ln === null))
+      return showMsg("Latitude e longitude andam juntas: preencha as duas ou nenhuma.", "err");
+    if (la !== null && (isNaN(la) || isNaN(ln) || la < -90 || la > 90 || ln < -180 || ln > 180))
+      return showMsg("Coordenadas inválidas. Confira latitude (-90 a 90) e longitude (-180 a 180).", "err");
+    var payload = {
+      titulo: t,
+      bairro: bairro.value.trim(),
+      endereco: endereco.value.trim(),
+      categoria: categoria.value,
+      risco: risco.value,
+      status: status.value,
+      latitude: la,
+      longitude: ln,
+      observacoes: obs.value.trim(),
+      fonte: fonte.value.trim()
+    };
+    busy(save, true, "Salvando…");
+    var op;
+    if (isNew) {
+      payload.id = uuid();
+      payload.created_by = session.user.id;
+      payload.updated_by = session.user.id;
+      op = insertPonto(payload);
+    } else {
+      op = patchPonto(p.id, payload);
+    }
+    op.then(function () { return fetchPontos(); })
+      .then(function () {
+        go("pontos");
+        showMsg(isNew ? "Ponto cadastrado e sincronizado." : "Alterações salvas.", "ok");
+      })
+      .catch(function (e) { busy(save, false); showMsg(e.message, "err"); });
+  });
+  app.appendChild(save);
+}
+function renderAdmin() {
+  var app = $("app"); clear(app);
+  app.appendChild(el("h2", null, "Equipe e aprovações"));
+  app.appendChild(el("p", "muted",
+    "Aprove quem pode entrar e defina o papel de cada pessoa. " +
+    "Confira a identidade fora do app antes de aprovar (o cadastro não confirma e-mail)."));
+  var box = el("div");
+  box.appendChild(el("p", "muted", "Carregando equipe…"));
+  app.appendChild(box);
+  fetchProfiles().then(function () { renderAdminList(box); })
+    .catch(function (e) {
+      clear(box);
+      box.appendChild(el("p", "muted", "Não consegui carregar a equipe."));
+      showMsg(e.message, "err");
+    });
+}
+function renderAdminList(box) {
+  clear(box);
+  var peso = { pendente: 0, aprovado: 1, desativado: 2, recusado: 3 };
+  var sorted = profiles.slice().sort(function (a, b) {
+    var d = (peso[a.status] || 9) - (peso[b.status] || 9);
+    return d !== 0 ? d : String(b.created_at || "").localeCompare(String(a.created_at || ""));
+  });
+  var pendentes = sorted.filter(function (p) { return p.status === "pendente"; }).length;
+  box.appendChild(el("p", "muted",
+    sorted.length + " pessoa(s) cadastrada(s)" +
+    (pendentes ? " • " + pendentes + " aguardando aprovação" : "") + "."));
+
+  function act(btn, profile, patch, okMsg) {
+    busy(btn, true, "…");
+    patchProfile(profile.id, patch).then(function () {
+      return fetchProfiles();
+    }).then(function () {
+      // Se mexi no meu próprio perfil, recarrega para refletir papel/status.
+      if (profile.id === session.user.id) return fetchMyProfile().then(function (me) {
+        myProfile = me; renderNav();
+      });
+    }).then(function () {
+      renderAdminList(box);
+      showMsg(okMsg, "ok");
+    }).catch(function (e) { busy(btn, false); showMsg(e.message, "err"); });
+  }
+  function smallBtn(label, cls, fn) {
+    var b = el("button", "btn small" + (cls ? " " + cls : ""), label);
+    b.type = "button";
+    b.addEventListener("click", function () { fn(b); });
+    return b;
+  }
+
+  sorted.forEach(function (p) {
+    var card = el("div", "card profile-card");
+    card.style.borderLeft = "6px solid " +
+      (p.status === "pendente" ? "#e8b33c" : p.status === "aprovado" ? "#4caf7d" : "#e05252");
+    card.appendChild(el("h3", null, p.nome + (p.id === session.user.id ? " (você)" : "")));
+    card.appendChild(el("div", "muted", p.email + (p.telefone ? " • " + p.telefone : "")));
+    card.appendChild(el("div", "muted",
+      "Status: " + statusLabel(p.status) + " • Papel: " + papelLabel(p.papel) +
+      " • cadastro em " + fmtDate(p.created_at)));
+    var row = el("div", "row");
+    row.style.marginTop = "12px";
+    if (p.status === "pendente") {
+      row.appendChild(smallBtn("Aprovar: operador", "primary", function (b) {
+        act(b, p, { status: "aprovado", papel: "operador" }, p.nome + " aprovado(a) como operador.");
+      }));
+      row.appendChild(smallBtn("Aprovar: visualizador", "", function (b) {
+        act(b, p, { status: "aprovado", papel: "visualizador" }, p.nome + " aprovado(a) como visualizador.");
+      }));
+      row.appendChild(smallBtn("Recusar", "danger", function (b) {
+        if (confirm("Recusar o cadastro de " + p.nome + "?"))
+          act(b, p, { status: "recusado" }, "Cadastro recusado.");
+      }));
+    } else if (p.status === "aprovado") {
+      if (p.papel !== "operador") row.appendChild(smallBtn("Virar operador", "", function (b) {
+        act(b, p, { papel: "operador" }, p.nome + " agora é operador.");
+      }));
+      if (p.papel !== "visualizador") row.appendChild(smallBtn("Virar visualizador", "", function (b) {
+        act(b, p, { papel: "visualizador" }, p.nome + " agora é visualizador.");
+      }));
+      if (p.papel !== "admin") row.appendChild(smallBtn("Virar administrador", "", function (b) {
+        if (confirm("Promover " + p.nome + " a administrador? Ele(a) poderá aprovar pessoas e excluir qualquer ponto."))
+          act(b, p, { papel: "admin" }, p.nome + " agora é administrador.");
+      }));
+      row.appendChild(smallBtn("Desativar", "danger", function (b) {
+        if (confirm("Desativar a conta de " + p.nome + "? Ele(a) perde o acesso aos pontos."))
+          act(b, p, { status: "desativado" }, "Conta desativada.");
+      }));
+    } else {
+      row.appendChild(smallBtn("Reativar: operador", "primary", function (b) {
+        act(b, p, { status: "aprovado", papel: "operador" }, p.nome + " reativado(a) como operador.");
+      }));
+      row.appendChild(smallBtn("Reativar: visualizador", "", function (b) {
+        act(b, p, { status: "aprovado", papel: "visualizador" }, p.nome + " reativado(a) como visualizador.");
+      }));
+    }
+    card.appendChild(row);
+    box.appendChild(card);
+  });
+}
+
+function renderAccount() {
+  var app = $("app"); clear(app);
+  app.appendChild(el("h2", null, "Minha conta"));
+  var card = el("div", "card");
+  [kv("Nome", myProfile.nome),
+   kv("E-mail", myProfile.email),
+   kv("Telefone", myProfile.telefone),
+   kv("Papel", papelLabel(myProfile.papel)),
+   kv("Status", statusLabel(myProfile.status))
+  ].forEach(function (n) { if (n) card.appendChild(n); });
+  app.appendChild(card);
+
+  var nome = textInput("c-nome", "text", "Seu nome", "name");
+  nome.value = myProfile.nome || "";
+  var tel = textInput("c-tel", "tel", "(62) 9 9999-9999", "tel");
+  tel.value = myProfile.telefone || "";
+  var editCard = el("div", "card");
+  editCard.appendChild(field("Nome", nome));
+  editCard.appendChild(field("Telefone", tel));
+  var saveBtn = el("button", "btn primary block", "Salvar meus dados");
+  saveBtn.type = "button";
+  saveBtn.addEventListener("click", function () {
+    if (!nome.value.trim()) return showMsg("Informe seu nome.", "err");
+    busy(saveBtn, true, "Salvando…");
+    patchProfile(myProfile.id, { nome: nome.value.trim(), telefone: tel.value.trim() || null })
+      .then(function (updated) {
+        myProfile = updated;
+        renderAccount();
+        showMsg("Dados salvos.", "ok");
+      })
+      .catch(function (e) { busy(saveBtn, false); showMsg(e.message, "err"); });
+  });
+  editCard.appendChild(saveBtn);
+  app.appendChild(editCard);
+
+  var hint = installHint(); if (hint) app.appendChild(hint);
+  app.appendChild(el("p", "muted",
+    "Versão web do Pontos Itapaci — mesmo servidor e mesmos pontos do aplicativo Android. " +
+    "Os dados só aparecem para quem o administrador aprovou."));
+  var out = el("button", "btn danger block", "Sair da conta");
+  out.type = "button";
+  out.addEventListener("click", doLogout);
+  app.appendChild(out);
+}
+
+/* ---------------- inicialização ---------------- */
+function boot() {
+  var app = $("app");
+  if (!session) { renderAuth("entrar"); return; }
+  clear(app);
+  var loading = el("div", "card center");
+  var spin = el("span", "spin");
+  loading.appendChild(spin);
+  loading.appendChild(el("span", null, "Carregando…"));
+  app.appendChild(loading);
+  fetchMyProfile().then(function (profile) {
+    if (!profile) {
+      // Perfil pode demorar um instante após o cadastro; tenta de novo.
+      return new Promise(function (resolve) { setTimeout(resolve, 1500); })
+        .then(fetchMyProfile);
+    }
+    return profile;
+  }).then(function (profile) {
+    if (!profile) {
+      renderAuth("entrar");
+      showMsg("Não encontrei seu perfil no servidor. Saia e entre novamente; " +
+        "se persistir, fale com o administrador.", "err");
+      return null;
+    }
+    myProfile = profile;
+    if (profile.status !== "aprovado") { renderWaiting(); return null; }
+    return fetchPontos().then(function () {
+      currentView = "pontos";
+      renderNav();
+      renderList();
+    });
+  }).catch(function (e) {
+    if (e && e.status === 401) {
+      session = null; saveSession();
+      renderAuth("entrar");
+      showMsg("Sua sessão expirou. Faça login novamente.", "info");
+    } else {
+      clear(app);
+      var card = el("div", "card center");
+      card.appendChild(el("div", "big-emoji", "📡"));
+      card.appendChild(el("p", "muted", e.message));
+      var retry = el("button", "btn primary block", "Tentar de novo");
+      retry.type = "button";
+      retry.addEventListener("click", boot);
+      card.appendChild(retry);
+      var out = el("button", "btn block", "Sair");
+      out.type = "button";
+      out.addEventListener("click", doLogout);
+      card.appendChild(out);
+      app.appendChild(card);
+    }
+  });
+}
+
+(function init() {
+  // Link de recuperação de senha: #access_token=...&type=recovery
+  if (location.hash && location.hash.indexOf("access_token=") >= 0) {
+    var params = new URLSearchParams(location.hash.slice(1));
+    var type = params.get("type");
+    var token = params.get("access_token");
+    if (type === "recovery" && token) { renderRecovery(token); return; }
+    if (params.get("error_description")) {
+      renderAuth("entrar");
+      showMsg(decodeURIComponent(params.get("error_description").replace(/\+/g, " ")), "err");
+      history.replaceState(null, "", location.pathname + location.search);
+      return;
+    }
+  }
+  loadSession();
+  boot();
+  if ("serviceWorker" in navigator &&
+      (location.protocol === "https:" || location.hostname === "localhost" ||
+       location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.register("sw.js").catch(function () { /* sem SW, segue online */ });
+  }
+})();
+</script>
+</body>
+</html>
