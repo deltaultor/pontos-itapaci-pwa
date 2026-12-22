@@ -1,9 +1,11 @@
 "use strict";
 /* Pontos Itapaci PWA — service worker.
    Cache SOMENTE do shell (HTML/manifest/ícones). Dados da API do
-   Supabase (pontos, perfis, login) NUNCA são cacheados: vão sempre
-   para a rede, para não deixar dado sensível gravado no aparelho. */
-var CACHE = "pontos-itapaci-shell-v1";
+   Supabase (pontos, perfis, login, fotos e URLs assinadas) NUNCA são
+   cacheados: vão sempre para a rede (origem diferente da do app),
+   para não deixar dado sensível gravado no aparelho.
+   v2: fotos dos pontos, aba Novidades e relatório PDF. */
+var CACHE = "pontos-itapaci-shell-v2";
 var SHELL = [
   "./",
   "./index.html",

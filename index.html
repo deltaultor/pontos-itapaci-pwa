@@ -111,7 +111,45 @@ nav.bottom button.active{color:var(--accent)}
 .check input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
 h2{font-size:19px;margin:18px 0 6px}
 .profile-card h3{margin:0 0 2px;word-break:break-word}
+nav.bottom button{position:relative}
+.nav-badge{position:absolute;top:2px;right:calc(50% - 26px);min-width:20px;height:20px;
+  padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;
+  font-size:12px;font-weight:800;line-height:20px;text-align:center}
+.badge.fotos{color:#f5d98b;border-color:var(--accent)}
+.foto-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.foto-item{position:relative}
+.foto-thumb{display:block;width:100%;aspect-ratio:1/1;padding:0;border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;background:var(--card2);color:var(--muted);font-size:13px}
+.foto-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.foto-del{width:100%;margin-top:6px;min-height:38px;padding:6px 8px;font-size:13px}
+.foto-status{color:var(--muted);font-size:14px;margin:10px 0}
+.foto-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom))}
+.foto-overlay img{max-width:100%;max-height:calc(100% - 70px);object-fit:contain;border-radius:10px}
+.foto-overlay .btn{margin-top:14px;min-width:160px}
+.report-sheet{background:#fff;color:#111;border-radius:6px;padding:22px 20px;margin:14px 0;
+  font-size:14px;line-height:1.5}
+.report-sheet h2{font-size:21px;margin:0 0 2px;color:#111}
+.report-sheet h3{font-size:16px;margin:0 0 4px;color:#111;word-break:break-word}
+.report-sheet .r-sub{color:#444;margin:0 0 12px}
+.report-sheet .r-meta{color:#333;margin:2px 0;word-break:break-word;white-space:pre-wrap}
+.report-sheet .r-resumo{border-top:1px solid #bbb;border-bottom:1px solid #bbb;
+  padding:10px 0;margin:12px 0}
+.report-sheet .r-ponto{border-bottom:1px solid #ddd;padding:12px 0;page-break-inside:avoid}
+.report-sheet .r-rodape{color:#555;font-size:12px;margin-top:16px}
 @media (max-width:380px){.filters{grid-template-columns:1fr}.stats{flex-direction:column}}
+@media print{
+  @page{margin:14mm}
+  html,body{background:#fff!important;color:#111}
+  body{padding-top:0}
+  .wrap{max-width:none;padding:0}
+  header.top,#global-msg,nav.bottom,.no-print{display:none!important}
+  #app>*:not(.report-sheet){display:none!important}
+  .report-sheet{margin:0;padding:0;border-radius:0;font-size:12.5pt}
+  .report-sheet h2{font-size:19pt}
+  .report-sheet h3{font-size:13.5pt}
+}
 </style>
 </head>
 <body>
@@ -146,6 +184,12 @@ var RISCOS = ["Baixo","Médio","Alto","Crítico"];
 var STATUS_PONTO = ["Em observação","Confirmado","Em monitoramento","Resolvido","Arquivado"];
 var ITAPACI = { lat: -14.96648, lng: -49.54718 };
 var SESSION_KEY = "pontos-itapaci-session-v1";
+var NOVIDADES_KEY_PREFIX = "pontos-itapaci-novidades-v1:";
+var FOTOS_BUCKET = "pontos-fotos";
+var MAX_FOTOS_PONTO = 3;
+var FOTO_MAX_LADO = 1280;          // px, lado maior após compressão
+var FOTO_QUALIDADE = 0.72;         // JPEG inicial
+var FOTO_ALVO_BYTES = 350 * 1024;  // alvo de tamanho por foto
 
 /* ---------------- utilidades de DOM (sem innerHTML com dados) ---------------- */
 function el(tag, cls, text) {
@@ -202,6 +246,8 @@ var session = null;   // {access_token, refresh_token, expires_at, user:{id,emai
 var myProfile = null; // linha de public.profiles
 var pontos = [];
 var profiles = [];
+var fotoCounts = {};       // ponto_id -> nº de fotos (uma query agrupada)
+var fotoCountsOk = false;  // false = contagem indisponível (não inventar 0)
 var currentView = "pontos";
 var filters = { busca: "", status: "", categoria: "", risco: "", ordem: "risco", excluidos: false };
 
@@ -269,14 +315,22 @@ function apiError(status, data) {
   return err;
 }
 
-function rawFetch(method, path, body, bearer, prefer) {
+/* Requisição crua: apikey sempre; Authorization SOMENTE se houver token.
+   body pode ser objeto JSON (serializado aqui) ou Blob (upload de foto). */
+function rawRequest(method, path, body, bearer, extraHeaders) {
   var headers = { "apikey": SUPABASE_PUBLISHABLE_KEY, "Accept": "application/json" };
   if (bearer) headers["Authorization"] = "Bearer " + bearer;
-  if (prefer) headers["Prefer"] = prefer;
+  if (extraHeaders) Object.keys(extraHeaders).forEach(function (k) {
+    headers[k] = extraHeaders[k];
+  });
   var opts = { method: method, headers: headers };
   if (body !== undefined && body !== null) {
-    headers["Content-Type"] = "application/json";
-    opts.body = JSON.stringify(body);
+    if (typeof Blob !== "undefined" && body instanceof Blob) {
+      opts.body = body; // Content-Type vem em extraHeaders (image/jpeg)
+    } else {
+      if (!headers["Content-Type"]) headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
   }
   return fetch(SUPABASE_URL + path, opts).then(function (resp) {
     return resp.text().then(function (text) {
@@ -287,6 +341,10 @@ function rawFetch(method, path, body, bearer, prefer) {
   }, function () {
     throw new Error("Sem conexão com o servidor. Verifique sua internet e tente de novo.");
   });
+}
+function rawFetch(method, path, body, bearer, prefer) {
+  return rawRequest(method, path, body, bearer,
+    prefer ? { "Prefer": prefer } : null);
 }
 function checked(method, path, body, bearer, prefer) {
   return rawFetch(method, path, body, bearer, prefer).then(function (r) {
@@ -311,17 +369,17 @@ function refreshSession() {
   return refreshPromise;
 }
 /* Chamada autenticada: renova o token se estiver vencendo e tenta 1 vez após 401. */
-function authed(method, path, body, prefer) {
+function authedRequest(method, path, body, extraHeaders) {
   if (!session) return Promise.reject(new Error("Você não está logado."));
   var soon = session.expires_at && (session.expires_at - Math.floor(Date.now()/1000) < 60);
   var start = soon ? refreshSession().catch(function () { return session; })
                    : Promise.resolve(session);
   return start.then(function () {
-    return rawFetch(method, path, body, session.access_token, prefer);
+    return rawRequest(method, path, body, session.access_token, extraHeaders);
   }).then(function (r) {
     if (r.status === 401 && session && session.refresh_token) {
       return refreshSession().then(function () {
-        return rawFetch(method, path, body, session.access_token, prefer);
+        return rawRequest(method, path, body, session.access_token, extraHeaders);
       });
     }
     return r;
@@ -329,6 +387,9 @@ function authed(method, path, body, prefer) {
     if (r.status < 200 || r.status >= 300) throw apiError(r.status, r.data);
     return r.data;
   });
+}
+function authed(method, path, body, prefer) {
+  return authedRequest(method, path, body, prefer ? { "Prefer": prefer } : null);
 }
 
 function signUp(nome, telefone, email, senha) {
@@ -362,7 +423,13 @@ function fetchMyProfile() {
 }
 function fetchPontos() {
   return authed("GET", "/rest/v1/pontos?select=*&order=updated_at.desc", null, null)
-    .then(function (rows) { pontos = rows || []; return pontos; });
+    .then(function (rows) { pontos = rows || []; return pontos; })
+    .then(function (list) {
+      // Contagem de fotos numa query só (sem N+1). Se falhar, a lista de
+      // pontos continua funcionando — só o indicador 📷 some.
+      return fetchFotoCounts().catch(function () { return null; })
+        .then(function () { return list; });
+    });
 }
 function fetchProfiles() {
   return authed("GET", "/rest/v1/profiles?select=*&order=created_at.desc", null, null)
@@ -388,6 +455,214 @@ function patchPonto(id, patch) {
       return rows[0];
     });
 }
+/* ---------------- fotos dos pontos (bucket privado pontos-fotos) ----------------
+   Contrato: tabela public.fotos_pontos(id,ponto_id,storage_path,created_by,
+   created_at,is_demo), máx. 3 por ponto, path "<ponto_id>/<foto_id>.jpg".
+   Aprovado lê; operador/admin anexa; visualizador não; excluir só o
+   criador da foto ou o admin; demo só vê demo (tudo garantido por RLS —
+   a UI apenas esconde o que a pessoa não pode fazer). */
+function encodeStoragePath(path) {
+  return String(path).split("/").map(encodeURIComponent).join("/");
+}
+function fetchFotoCounts() {
+  return authed("GET", "/rest/v1/fotos_pontos?select=ponto_id", null, null)
+    .then(function (rows) {
+      var counts = {};
+      (rows || []).forEach(function (r) {
+        if (r && r.ponto_id) counts[r.ponto_id] = (counts[r.ponto_id] || 0) + 1;
+      });
+      fotoCounts = counts;
+      fotoCountsOk = true;
+      return counts;
+    }, function (e) {
+      fotoCounts = {};
+      fotoCountsOk = false;
+      throw e;
+    });
+}
+function fotoCount(pontoId) {
+  return fotoCountsOk ? (fotoCounts[pontoId] || 0) : null;
+}
+function fetchFotos(pontoId) {
+  return authed("GET", "/rest/v1/fotos_pontos?ponto_id=eq." +
+    encodeURIComponent(pontoId) + "&select=*&order=created_at.asc", null, null)
+    .then(function (rows) { return rows || []; });
+}
+/* URL assinada (1h) para exibir a foto do bucket privado. A resposta traz
+   signedURL relativo ("/object/sign/..."); montamos a URL absoluta. */
+function signFotoUrl(storagePath) {
+  return authed("POST", "/storage/v1/object/sign/" + FOTOS_BUCKET + "/" +
+    encodeStoragePath(storagePath), { expiresIn: 3600 }, null)
+    .then(function (data) {
+      var rel = data && (data.signedURL || data.signedUrl);
+      if (!rel) throw new Error("O servidor não devolveu o link da foto.");
+      if (/^https?:\/\//i.test(rel)) return rel;
+      if (rel.charAt(0) === "/") return SUPABASE_URL + "/storage/v1" + rel;
+      return SUPABASE_URL + "/storage/v1/" + rel;
+    });
+}
+function deleteFotoObject(storagePath) {
+  return authedRequest("DELETE", "/storage/v1/object/" + FOTOS_BUCKET + "/" +
+    encodeStoragePath(storagePath), null, null)
+    .catch(function (e) {
+      if (e && e.status === 404) return null; // já não existe: objetivo cumprido
+      throw e;
+    });
+}
+/* Upload: objeto no Storage e depois o registro. Se o registro falhar,
+   apaga o objeto para não deixar arquivo órfão consumindo o plano gratuito. */
+function uploadFoto(pontoId, blob) {
+  var fotoId = uuid();
+  var path = pontoId + "/" + fotoId + ".jpg";
+  var uploaded = false;
+  return authedRequest("POST", "/storage/v1/object/" + FOTOS_BUCKET + "/" +
+      encodeStoragePath(path), blob,
+      { "Content-Type": "image/jpeg", "x-upsert": "false" })
+    .then(function () {
+      uploaded = true;
+      return authed("POST", "/rest/v1/fotos_pontos",
+        { ponto_id: pontoId, storage_path: path }, "return=representation");
+    })
+    .then(function (rows) {
+      if (!rows || !rows.length)
+        throw new Error("O servidor não confirmou o registro da foto.");
+      return rows[0];
+    })
+    .catch(function (err) {
+      if (!uploaded) throw err; // o arquivo nem subiu: nada para limpar
+      return deleteFotoObject(path).then(function () { throw err; },
+        function () {
+          throw new Error(err.message +
+            " (e não consegui limpar o arquivo enviado; avise o administrador.)");
+        });
+    });
+}
+/* Excluir: primeiro o registro (some da galeria e da contagem), depois o
+   arquivo. Se o arquivo falhar, o erro diz isso claramente — fica um
+   arquivo órfão invisível, não uma foto quebrada na tela da equipe. */
+function deleteFoto(foto) {
+  return authed("DELETE", "/rest/v1/fotos_pontos?id=eq." +
+      encodeURIComponent(foto.id), null, "return=representation")
+    .then(function (rows) {
+      if (!rows || !rows.length)
+        throw new Error("Sem permissão para excluir esta foto (só quem anexou ou o administrador).");
+      return deleteFotoObject(foto.storage_path).then(function () { return true; },
+        function (e) {
+          var err = new Error("O registro da foto foi excluído, mas o arquivo " +
+            "não pôde ser apagado do armazenamento (" + e.message + "). " +
+            "Avise o administrador para limpar depois.");
+          err.parcial = true;
+          throw err;
+        });
+    });
+}
+function canAttachFoto(p) {
+  return canWrite() && p && !p.deleted_at;
+}
+function canDeleteFoto(foto) {
+  return canWrite() && foto &&
+    (isAdmin() || (session && foto.created_by === session.user.id));
+}
+
+/* Compressão no aparelho antes de enviar: lado maior máx. 1280px, JPEG
+   qualidade 0.72, reduzindo qualidade/dimensões até ~350KB. Redesenhar no
+   canvas também remove o EXIF (inclusive localização da foto original). */
+function compressionAttempts(w, h) {
+  var scale = Math.min(1, FOTO_MAX_LADO / Math.max(w, h));
+  var baseW = Math.max(1, Math.round(w * scale));
+  var baseH = Math.max(1, Math.round(h * scale));
+  var steps = [
+    { f: 1, q: FOTO_QUALIDADE }, { f: 1, q: 0.6 }, { f: 1, q: 0.5 },
+    { f: 0.8, q: 0.5 }, { f: 0.64, q: 0.45 }, { f: 0.5, q: 0.42 },
+    { f: 0.4, q: 0.38 }
+  ];
+  return steps.map(function (s) {
+    return {
+      w: Math.max(1, Math.round(baseW * s.f)),
+      h: Math.max(1, Math.round(baseH * s.f)),
+      q: s.q
+    };
+  });
+}
+function canvasToJpeg(canvas, quality) {
+  return new Promise(function (resolve, reject) {
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (blob) resolve(blob);
+        else reject(new Error("Não consegui converter a foto."));
+      }, "image/jpeg", quality);
+    } else {
+      try {
+        var dataUrl = canvas.toDataURL("image/jpeg", quality);
+        var bin = atob(dataUrl.split(",")[1]);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        resolve(new Blob([bytes], { type: "image/jpeg" }));
+      } catch (e) { reject(e); }
+    }
+  });
+}
+function loadImageSource(file) {
+  // createImageBitmap com imageOrientation respeita a rotação do EXIF
+  // (foto tirada deitada no iPhone não sobe virada).
+  if (window.createImageBitmap) {
+    return createImageBitmap(file, { imageOrientation: "from-image" })
+      .catch(function () { return createImageBitmap(file); })
+      .catch(function () { return loadImageViaImg(file); });
+  }
+  return loadImageViaImg(file);
+}
+function loadImageViaImg(file) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () { resolve({ img: img, url: url }); };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      reject(new Error("Não consegui abrir esta imagem. Tente uma foto JPEG ou PNG."));
+    };
+    img.src = url;
+  });
+}
+function compressFoto(file) {
+  if (!file) return Promise.reject(new Error("Nenhuma foto escolhida."));
+  if (file.type && file.type.indexOf("image/") !== 0)
+    return Promise.reject(new Error("O arquivo escolhido não é uma imagem."));
+  if (file.size > 30 * 1024 * 1024)
+    return Promise.reject(new Error("Foto muito grande (acima de 30MB). Escolha outra."));
+  return loadImageSource(file).then(function (src) {
+    var drawable = src.img || src;
+    var w = drawable.naturalWidth || drawable.width;
+    var h = drawable.naturalHeight || drawable.height;
+    if (!w || !h) throw new Error("Não consegui ler o tamanho da foto.");
+    var attempts = compressionAttempts(w, h);
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext("2d");
+    function finish(blob) {
+      if (src.url) URL.revokeObjectURL(src.url);
+      if (src.close) src.close();
+      return blob;
+    }
+    function tryStep(i) {
+      var a = attempts[i];
+      canvas.width = a.w; canvas.height = a.h;
+      ctx.fillStyle = "#ffffff"; // fundo p/ PNG transparente virar JPEG
+      ctx.fillRect(0, 0, a.w, a.h);
+      ctx.drawImage(drawable, 0, 0, a.w, a.h);
+      return canvasToJpeg(canvas, a.q).then(function (blob) {
+        if (blob.size <= FOTO_ALVO_BYTES || i >= attempts.length - 1)
+          return finish(blob);
+        return tryStep(i + 1);
+      });
+    }
+    return tryStep(0).catch(function (e) {
+      if (src.url) URL.revokeObjectURL(src.url);
+      if (src.close) src.close();
+      throw e;
+    });
+  });
+}
+
 /* ---------------- coordenadas (mesmo parser do Android) ---------------- */
 function parseCoords(texto) {
   if (!texto) return null;
@@ -576,6 +851,71 @@ function downloadFile(filename, content, mime) {
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
 }
+/* ---------------- novidades ----------------
+   Pontos criados por OUTRAS pessoas desde a última vez que a pessoa marcou
+   como lido (guardado no aparelho, por usuário). Na primeira vez, a base é
+   "agora": nada antigo inunda a tela. Cadastros pendentes aparecem sempre
+   para o admin, até aprovar/recusar — marcar como lido não os esconde. */
+function novidadesKey() {
+  return NOVIDADES_KEY_PREFIX + (session && session.user ? session.user.id : "");
+}
+function novidadesBaseline() {
+  try {
+    var raw = localStorage.getItem(novidadesKey());
+    if (!raw) return null;
+    var t = Date.parse(raw);
+    return isNaN(t) ? null : t;
+  } catch (e) { return null; }
+}
+function ensureNovidadesBaseline() {
+  if (!session) return;
+  if (novidadesBaseline() === null) markNovidadesRead();
+}
+function markNovidadesRead() {
+  try { localStorage.setItem(novidadesKey(), new Date().toISOString()); }
+  catch (e) { /* modo privado: badge volta na próxima abertura */ }
+}
+function pontosNovos() {
+  var base = novidadesBaseline();
+  if (base === null || !session) return [];
+  return pontos.filter(function (p) {
+    if (p.deleted_at) return false;
+    if (!p.created_by || p.created_by === session.user.id) return false;
+    var t = Date.parse(p.created_at || "");
+    return !isNaN(t) && t > base;
+  }).sort(function (a, b) {
+    return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+  });
+}
+function cadastrosPendentes() {
+  if (!isAdmin()) return [];
+  return profiles.filter(function (p) { return p.status === "pendente"; })
+    .sort(function (a, b) {
+      return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+    });
+}
+function novidadesCount() {
+  return pontosNovos().length + cadastrosPendentes().length;
+}
+
+/* ---------------- relatório (imprimível / PDF) ---------------- */
+function filtrosDescricao() {
+  var partes = [];
+  if (filters.busca.trim()) partes.push("busca: “" + filters.busca.trim() + "”");
+  partes.push("status: " + (filters.status || "todos"));
+  partes.push("categoria: " + (filters.categoria || "todas"));
+  partes.push("risco: " + (filters.risco || "todos"));
+  partes.push("ordem: " + (filters.ordem === "titulo" ? "título A–Z" :
+    filters.ordem === "recente" ? "mais recentes" : "maior risco"));
+  if (filters.excluidos) partes.push("incluindo excluídos");
+  return partes.join(" • ");
+}
+function resumoContagem(list, campo, valores) {
+  return valores.map(function (v) {
+    return v + ": " + list.filter(function (p) { return p[campo] === v; }).length;
+  }).join(" • ");
+}
+
 /* ---------------- telas ---------------- */
 function canWrite() {
   return myProfile && myProfile.status === "aprovado" &&
@@ -807,6 +1147,7 @@ function renderWaiting() {
 function doLogout() {
   signOutRemote().then(function () {
     session = null; myProfile = null; pontos = []; profiles = [];
+    fotoCounts = {}; fotoCountsOk = false;
     saveSession();
     renderAuth("entrar");
     showMsg("Você saiu da conta.", "ok");
@@ -818,15 +1159,20 @@ function renderNav() {
   clear(nav);
   nav.hidden = false;
   $("wrap").className = "wrap";
-  var items = [["pontos", "📍", "Pontos"]];
+  var items = [["pontos", "📍", "Pontos"], ["novidades", "🔔", "Novidades"]];
   if (canWrite()) items.push(["novo", "➕", "Novo"]);
   if (isAdmin()) items.push(["admin", "👥", "Equipe"]);
   items.push(["conta", "👤", "Conta"]);
+  var badge = novidadesCount();
   items.forEach(function (it) {
     var b = el("button", currentView === it[0] ? "active" : "");
     b.type = "button";
     b.appendChild(el("span", "ic", it[1]));
     b.appendChild(el("span", null, it[2]));
+    if (it[0] === "novidades" && badge > 0) {
+      b.appendChild(el("span", "nav-badge", badge > 99 ? "99+" : badge));
+      b.setAttribute("aria-label", "Novidades: " + badge);
+    }
     b.addEventListener("click", function () { go(it[0]); });
     nav.appendChild(b);
   });
@@ -837,6 +1183,8 @@ function go(view, arg) {
   renderNav();
   window.scrollTo(0, 0);
   if (view === "pontos") renderList();
+  else if (view === "novidades") renderNovidades();
+  else if (view === "relatorio") renderReport();
   else if (view === "novo") renderEdit(null);
   else if (view === "admin") renderAdmin();
   else if (view === "conta") renderAccount();
@@ -929,7 +1277,10 @@ function renderList() {
   refresh.type = "button";
   refresh.addEventListener("click", function () {
     busy(refresh, true, "Atualizando…");
-    fetchPontos().then(function () { renderList(); })
+    fetchPontos().then(function () {
+      // Admin: atualiza também os cadastros pendentes do badge de novidades.
+      return isAdmin() ? fetchProfiles().catch(function () { return null; }) : null;
+    }).then(function () { renderNav(); renderList(); })
       .catch(function (e) { busy(refresh, false); showMsg(e.message, "err"); });
   });
   actions.appendChild(refresh);
@@ -950,7 +1301,13 @@ function renderList() {
     showMsg("CSV gerado com os pontos ativos. Guarde o arquivo em local seguro.", "ok");
   });
   actions.appendChild(expCsv);
+  var relBtn = el("button", "btn small", "🧾 Relatório PDF");
+  relBtn.type = "button";
+  relBtn.addEventListener("click", function () { go("relatorio"); });
+  actions.appendChild(relBtn);
   app.appendChild(actions);
+  app.appendChild(el("p", "muted",
+    "O relatório usa os pontos da busca/filtros atuais. KML/CSV exportam todos os ativos."));
 
   var listBox = el("div");
   listBox.id = "list-box";
@@ -988,6 +1345,8 @@ function renderListItems(listBox) {
     badges.appendChild(el("span", "badge " + riscoClass(p.risco), "Risco " + p.risco));
     badges.appendChild(el("span", "badge", p.categoria));
     badges.appendChild(el("span", "badge", p.status));
+    var nFotos = fotoCount(p.id);
+    if (nFotos) badges.appendChild(el("span", "badge fotos", "📷 " + nFotos));
     if (p.deleted_at) badges.appendChild(el("span", "badge excluido", "Excluído"));
     card.appendChild(badges);
     card.addEventListener("click", function () { go("detalhe", p); });
@@ -1001,6 +1360,220 @@ function kv(labelText, value) {
   d.appendChild(el("b", null, labelText));
   d.appendChild(el("div", null, value));
   return d;
+}
+
+function openFotoOverlay(foto) {
+  var overlay = el("div", "foto-overlay");
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-label", "Foto ampliada do ponto");
+  var img = el("img");
+  img.src = foto._url;
+  img.alt = "Foto do ponto ampliada";
+  overlay.appendChild(img);
+  var close = el("button", "btn", "Fechar");
+  close.type = "button";
+  overlay.appendChild(close);
+  function fechar() {
+    document.removeEventListener("keydown", onKey);
+    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+  }
+  function onKey(ev) { if (ev.key === "Escape") fechar(); }
+  close.addEventListener("click", fechar);
+  overlay.addEventListener("click", function (ev) {
+    if (ev.target === overlay) fechar();
+  });
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(overlay);
+  close.focus();
+}
+
+function renderFotosSection(p) {
+  var section = el("div", "card");
+  section.id = "fotos-section";
+  var fotos = null;      // null = ainda carregando
+  var loadError = null;
+  var enviando = false;
+  var statusText = "";
+
+  function syncCount() {
+    if (fotos) { fotoCounts[p.id] = fotos.length; fotoCountsOk = true; }
+  }
+  function draw() {
+    clear(section);
+    section.appendChild(el("h2", null, "📷 Fotos" +
+      (fotos ? " (" + fotos.length + "/" + MAX_FOTOS_PONTO + ")" : "")));
+    if (statusText) section.appendChild(el("p", "foto-status", statusText));
+    if (loadError) {
+      section.appendChild(el("p", "foto-status",
+        "Não consegui carregar as fotos: " + loadError));
+      var retry = el("button", "btn small", "Tentar de novo");
+      retry.type = "button";
+      retry.addEventListener("click", load);
+      section.appendChild(retry);
+      return;
+    }
+    if (!fotos) {
+      var loading = el("p", "foto-status");
+      loading.appendChild(el("span", "spin"));
+      loading.appendChild(el("span", null, "Carregando fotos…"));
+      section.appendChild(loading);
+      return;
+    }
+    if (!fotos.length)
+      section.appendChild(el("p", "foto-status", "Nenhuma foto anexada a este ponto."));
+    var grid = el("div", "foto-grid");
+    fotos.forEach(function (foto) {
+      var item = el("div", "foto-item");
+      var thumb = el("button", "foto-thumb");
+      thumb.type = "button";
+      if (foto._url) {
+        var img = el("img");
+        img.src = foto._url;
+        img.alt = "Foto do ponto — toque para ampliar";
+        img.loading = "lazy";
+        img.addEventListener("error", function () {
+          // Link assinado pode ter expirado: assina de novo uma vez.
+          if (img.dataset.retry) return;
+          img.dataset.retry = "1";
+          signFotoUrl(foto.storage_path).then(function (url) {
+            foto._url = url; img.src = url;
+          }).catch(function () { /* mantém a miniatura quebrada */ });
+        });
+        thumb.appendChild(img);
+        thumb.addEventListener("click", function () { openFotoOverlay(foto); });
+      } else {
+        thumb.textContent = "⚠️ Foto indisponível — toque para tentar de novo";
+        thumb.addEventListener("click", function () {
+          signFotoUrl(foto.storage_path).then(function (url) {
+            foto._url = url; draw();
+          }).catch(function (e) { showMsg(e.message, "err"); });
+        });
+      }
+      item.appendChild(thumb);
+      item.appendChild(el("div", "muted", fmtDate(foto.created_at)));
+      if (canDeleteFoto(foto)) {
+        var del = el("button", "btn danger foto-del", "🗑️ Excluir foto");
+        del.type = "button";
+        del.disabled = enviando;
+        del.addEventListener("click", function () {
+          if (!confirm("Excluir esta foto do ponto? Não dá para desfazer.")) return;
+          busy(del, true, "Excluindo…");
+          deleteFoto(foto).then(function () {
+            fotos = fotos.filter(function (f) { return f.id !== foto.id; });
+            syncCount(); statusText = ""; draw();
+            showMsg("Foto excluída.", "ok");
+          }).catch(function (e) {
+            if (e.parcial) {
+              // Registro já saiu; só o arquivo ficou. Tira da galeria.
+              fotos = fotos.filter(function (f) { return f.id !== foto.id; });
+              syncCount(); draw();
+            } else busy(del, false);
+            showMsg(e.message, "err");
+          });
+        });
+        item.appendChild(del);
+      }
+      grid.appendChild(item);
+    });
+    section.appendChild(grid);
+
+    if (p.deleted_at) {
+      section.appendChild(el("p", "muted",
+        "Ponto excluído: não é possível anexar fotos."));
+    } else if (canAttachFoto(p)) {
+      if (fotos.length >= MAX_FOTOS_PONTO) {
+        section.appendChild(el("p", "muted",
+          "Limite de " + MAX_FOTOS_PONTO + " fotos atingido. " +
+          "Exclua uma foto para anexar outra."));
+      } else {
+        var row = el("div", "row");
+        // Dois caminhos: câmera (capture) e galeria (sem capture, para o
+        // iOS não bloquear a biblioteca de fotos).
+        [["📷 Tirar foto", true], ["🖼️ Da galeria", false]].forEach(function (cfg) {
+          var input = el("input");
+          input.type = "file";
+          input.accept = "image/*";
+          if (cfg[1]) input.setAttribute("capture", "environment");
+          else input.multiple = true;
+          input.style.display = "none";
+          input.addEventListener("change", function () {
+            var files = Array.prototype.slice.call(input.files || []);
+            input.value = "";
+            if (files.length) enviar(files);
+          });
+          var btn = el("button", "btn small", cfg[0]);
+          btn.type = "button";
+          btn.disabled = enviando;
+          btn.addEventListener("click", function () { input.click(); });
+          row.appendChild(btn);
+          section.appendChild(input);
+        });
+        section.appendChild(row);
+        section.appendChild(el("p", "muted",
+          "Até " + MAX_FOTOS_PONTO + " fotos por ponto. A foto é reduzida " +
+          "no aparelho antes de enviar (máx. 1280px, cerca de 350KB) e os " +
+          "dados de localização da foto original são removidos."));
+      }
+    } else if (myProfile && myProfile.is_demo) {
+      section.appendChild(el("p", "muted",
+        "Conta de demonstração: você vê apenas fotos de demonstração, sem anexar."));
+    } else {
+      section.appendChild(el("p", "muted",
+        "Você pode ver as fotos. Anexar é para operador e administrador."));
+    }
+  }
+  function load() {
+    fotos = null; loadError = null; draw();
+    fetchFotos(p.id).then(function (rows) {
+      return Promise.all(rows.map(function (foto) {
+        return signFotoUrl(foto.storage_path).then(function (url) {
+          foto._url = url; return foto;
+        }).catch(function () { foto._url = null; return foto; });
+      }));
+    }).then(function (rows) {
+      fotos = rows; syncCount(); draw();
+    }).catch(function (e) {
+      loadError = e.message; draw();
+    });
+  }
+  function enviar(files) {
+    var vagas = MAX_FOTOS_PONTO - (fotos ? fotos.length : 0);
+    if (vagas <= 0) return showMsg("Limite de fotos atingido.", "info");
+    var escolhidas = files.slice(0, vagas);
+    if (files.length > vagas)
+      showMsg("Só cabem mais " + vagas + " foto(s) neste ponto; " +
+        "as demais foram ignoradas.", "info");
+    enviando = true;
+    var erros = [];
+    var cadeia = Promise.resolve();
+    escolhidas.forEach(function (file, idx) {
+      cadeia = cadeia.then(function () {
+        statusText = "Preparando e enviando foto " + (idx + 1) +
+          " de " + escolhidas.length + "…";
+        draw();
+        return compressFoto(file).then(function (blob) {
+          return uploadFoto(p.id, blob);
+        }).then(function (row) {
+          return signFotoUrl(row.storage_path).then(function (url) {
+            row._url = url;
+          }).catch(function () { row._url = null; }).then(function () {
+            fotos.push(row); syncCount();
+          });
+        }).catch(function (e) { erros.push(e.message); });
+      });
+    });
+    cadeia.then(function () {
+      enviando = false; statusText = ""; draw();
+      if (erros.length && escolhidas.length === erros.length)
+        showMsg("Não consegui enviar: " + erros[0], "err");
+      else if (erros.length)
+        showMsg("Parte das fotos foi enviada. Falha: " + erros[0], "err");
+      else
+        showMsg(escolhidas.length > 1 ? "Fotos anexadas." : "Foto anexada.", "ok");
+    });
+  }
+  load();
+  return section;
 }
 
 function renderDetail(p) {
@@ -1029,6 +1602,7 @@ function renderDetail(p) {
    kv("Atualizado em", fmtDate(p.updated_at))
   ].forEach(function (node) { if (node) card.appendChild(node); });
   app.appendChild(card);
+  app.appendChild(renderFotosSection(p));
 
   var mapBtn = el("a", "btn primary block",
     hasCoords(p) ? "🗺️ Ver pino no Google Maps" : "🔎 Buscar endereço no Google Maps");
@@ -1090,6 +1664,185 @@ function renderDetail(p) {
     app.appendChild(restore);
   }
 }
+function renderNovidades() {
+  var app = $("app"); clear(app);
+  app.appendChild(el("h2", null, "🔔 Novidades"));
+  var box = el("div");
+  var loading = el("p", "muted");
+  loading.appendChild(el("span", "spin"));
+  loading.appendChild(el("span", null, "Atualizando…"));
+  box.appendChild(loading);
+  app.appendChild(box);
+
+  function draw() {
+    clear(box);
+    var novos = pontosNovos();
+    var pendentes = cadastrosPendentes();
+    var base = novidadesBaseline();
+    box.appendChild(el("p", "muted",
+      "Pontos criados por outras pessoas" +
+      (base ? " desde " + fmtDate(new Date(base).toISOString()) : "") +
+      (isAdmin() ? ", mais cadastros aguardando aprovação." : ".")));
+
+    var markBtn = el("button", "btn primary block", "✔️ Marcar como lido");
+    markBtn.type = "button";
+    markBtn.disabled = !novos.length;
+    markBtn.addEventListener("click", function () {
+      markNovidadesRead();
+      renderNav();
+      draw();
+      showMsg("Novidades marcadas como lidas." +
+        (pendentes.length ? " Cadastros pendentes continuam aqui até você aprovar ou recusar." : ""), "ok");
+    });
+    box.appendChild(markBtn);
+
+    if (isAdmin()) {
+      box.appendChild(el("h2", null, "Cadastros pendentes (" + pendentes.length + ")"));
+      if (!pendentes.length) {
+        box.appendChild(el("p", "muted", "Nenhum cadastro aguardando aprovação."));
+      } else {
+        pendentes.forEach(function (prof) {
+          var card = el("div", "card profile-card");
+          card.appendChild(el("h3", null, prof.nome));
+          card.appendChild(el("div", "muted",
+            prof.email + (prof.telefone ? " • " + prof.telefone : "")));
+          card.appendChild(el("div", "muted",
+            "Cadastro em " + fmtDate(prof.created_at)));
+          box.appendChild(card);
+        });
+        var teamBtn = el("button", "btn block", "👥 Abrir Equipe para aprovar");
+        teamBtn.type = "button";
+        teamBtn.addEventListener("click", function () { go("admin"); });
+        box.appendChild(teamBtn);
+      }
+    }
+
+    box.appendChild(el("h2", null, "Pontos novos de outras pessoas (" + novos.length + ")"));
+    if (!novos.length) {
+      var empty = el("div", "card center");
+      empty.appendChild(el("div", "big-emoji", "🔔"));
+      empty.appendChild(el("p", "muted",
+        "Nada novo desde a última leitura. Quando alguém da equipe " +
+        "cadastrar um ponto, ele aparece aqui e no aviso da aba."));
+      box.appendChild(empty);
+    } else {
+      novos.forEach(function (p) {
+        var card = el("button", "ponto");
+        card.type = "button";
+        card.style.borderLeftColor =
+          p.risco === "Crítico" ? "#e05252" : p.risco === "Alto" ? "#e07b39" :
+          p.risco === "Médio" ? "#e8b33c" : "#4caf7d";
+        card.appendChild(el("h3", null, p.titulo));
+        var meta = [p.bairro, p.endereco].filter(Boolean).join(" • ");
+        if (meta) card.appendChild(el("div", "meta", meta));
+        card.appendChild(el("div", "meta", "🆕 cadastrado em " + fmtDate(p.created_at)));
+        var badges = el("div", "badges");
+        badges.appendChild(el("span", "badge " + riscoClass(p.risco), "Risco " + p.risco));
+        badges.appendChild(el("span", "badge", p.categoria));
+        badges.appendChild(el("span", "badge", p.status));
+        var nFotos = fotoCount(p.id);
+        if (nFotos) badges.appendChild(el("span", "badge fotos", "📷 " + nFotos));
+        card.appendChild(badges);
+        card.addEventListener("click", function () { go("detalhe", p); });
+        box.appendChild(card);
+      });
+    }
+  }
+
+  // Busca dados frescos antes de listar (o badge pode estar defasado).
+  fetchPontos().then(function () {
+    return isAdmin() ? fetchProfiles().catch(function () { return null; }) : null;
+  }).then(function () {
+    renderNav();
+    draw();
+  }).catch(function (e) {
+    draw(); // mostra o que já estava em memória
+    showMsg(e.message, "err");
+  });
+}
+
+function renderReport() {
+  var app = $("app"); clear(app);
+  var back = el("button", "btn small no-print", "← Voltar");
+  back.type = "button";
+  back.addEventListener("click", function () { go("pontos"); });
+  app.appendChild(back);
+
+  var list = filteredPontos();
+  var agora = new Date();
+  var hint = el("div", "install-hint no-print");
+  hint.appendChild(el("b", null, "🧾 Relatório dos pontos filtrados (" + list.length + ")"));
+  hint.appendChild(el("div", null,
+    "Confira abaixo e toque em “Imprimir / Salvar PDF”. No iPhone, na folha " +
+    "que abrir, toque em Compartilhar para “Salvar em Arquivos” (vira PDF) " +
+    "ou enviar o PDF para alguém. O relatório contém os pontos: guarde e " +
+    "compartilhe com o mesmo cuidado dos dados em si."));
+  app.appendChild(hint);
+
+  var printBtn = el("button", "btn primary block no-print", "🖨️ Imprimir / Salvar PDF");
+  printBtn.type = "button";
+  printBtn.addEventListener("click", function () {
+    var oldTitle = document.title;
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    document.title = "Relatorio-Pontos-Itapaci-" + agora.getFullYear() + "-" +
+      pad(agora.getMonth() + 1) + "-" + pad(agora.getDate());
+    function restore() {
+      document.title = oldTitle;
+      window.removeEventListener("afterprint", restore);
+    }
+    window.addEventListener("afterprint", restore);
+    window.print();
+    setTimeout(restore, 60000); // reserva, se afterprint não disparar
+  });
+  app.appendChild(printBtn);
+
+  // Folha do relatório: tudo via textContent (texto do usuário nunca vira HTML).
+  var sheet = el("div", "report-sheet");
+  sheet.id = "report-sheet";
+  sheet.appendChild(el("h2", null, "Pontos suspeitos — Itapaci/GO"));
+  sheet.appendChild(el("p", "r-sub",
+    "Relatório gerado em " + fmtDate(agora.toISOString()) +
+    (myProfile ? " por " + myProfile.nome + " (" + papelLabel(myProfile.papel) + ")" : "") +
+    " • Uso restrito à equipe autorizada."));
+  sheet.appendChild(el("p", "r-meta", "Filtros aplicados: " + filtrosDescricao()));
+  sheet.appendChild(el("p", "r-meta", "Total de pontos neste relatório: " + list.length));
+
+  var resumo = el("div", "r-resumo");
+  resumo.appendChild(el("p", "r-meta", "Por risco — " + resumoContagem(list, "risco", RISCOS)));
+  resumo.appendChild(el("p", "r-meta", "Por status — " + resumoContagem(list, "status", STATUS_PONTO)));
+  sheet.appendChild(resumo);
+
+  if (!list.length) {
+    sheet.appendChild(el("p", "r-meta",
+      "Nenhum ponto bate com a busca/filtros atuais."));
+  }
+  list.forEach(function (p, idx) {
+    var item = el("div", "r-ponto");
+    item.appendChild(el("h3", null, (idx + 1) + ". " + p.titulo +
+      (p.deleted_at ? " (excluído)" : "")));
+    item.appendChild(el("p", "r-meta",
+      "Categoria: " + p.categoria + " • Risco: " + p.risco + " • Status: " + p.status));
+    if (p.bairro) item.appendChild(el("p", "r-meta", "Bairro: " + p.bairro));
+    if (p.endereco) item.appendChild(el("p", "r-meta", "Endereço/referência: " + p.endereco));
+    item.appendChild(el("p", "r-meta", "Coordenadas: " + (hasCoords(p)
+      ? Number(p.latitude).toFixed(6) + ", " + Number(p.longitude).toFixed(6)
+      : "sem coordenadas")));
+    if (p.observacoes) item.appendChild(el("p", "r-meta", "Observações: " + p.observacoes));
+    if (p.fonte) item.appendChild(el("p", "r-meta", "Fonte/responsável: " + p.fonte));
+    var nFotos = fotoCount(p.id);
+    item.appendChild(el("p", "r-meta", "Fotos anexadas: " +
+      (nFotos === null ? "não foi possível contar" : nFotos)));
+    item.appendChild(el("p", "r-meta",
+      "Cadastrado em " + fmtDate(p.created_at) +
+      " • atualizado em " + fmtDate(p.updated_at)));
+    sheet.appendChild(item);
+  });
+  sheet.appendChild(el("p", "r-rodape",
+    "Pontos Itapaci — relatório gerado pelo aplicativo da equipe. " +
+    "Documento com informações sensíveis: não compartilhe fora da equipe autorizada."));
+  app.appendChild(sheet);
+}
+
 function renderEdit(p) {
   var isNew = !p;
   var app = $("app"); clear(app);
@@ -1218,6 +1971,11 @@ function renderEdit(p) {
   card.appendChild(field("Fonte / responsável", fonte));
   app.appendChild(card);
 
+  app.appendChild(el("p", "muted", isNew
+    ? "📷 Fotos: salve o ponto primeiro. Ao salvar, abrimos o detalhe dele " +
+      "para você anexar até " + MAX_FOTOS_PONTO + " fotos."
+    : "📷 Fotos ficam na tela de detalhe do ponto (até " + MAX_FOTOS_PONTO + " por ponto)."));
+
   var save = el("button", "btn primary block", isNew ? "Salvar ponto" : "Salvar alterações");
   save.type = "button";
   save.addEventListener("click", function () {
@@ -1255,8 +2013,19 @@ function renderEdit(p) {
     } else {
       op = patchPonto(p.id, payload);
     }
+    var novoId = isNew ? payload.id : null;
     op.then(function () { return fetchPontos(); })
       .then(function () {
+        if (isNew) {
+          // Abre o detalhe do ponto recém-criado para anexar as fotos.
+          var criado = pontos.filter(function (x) { return x.id === novoId; })[0];
+          if (criado) {
+            go("detalhe", criado);
+            showMsg("Ponto cadastrado e sincronizado. Agora você pode anexar " +
+              "até " + MAX_FOTOS_PONTO + " fotos abaixo.", "ok");
+            return;
+          }
+        }
         go("pontos");
         showMsg(isNew ? "Ponto cadastrado e sincronizado." : "Alterações salvas.", "ok");
       })
@@ -1302,6 +2071,7 @@ function renderAdminList(box) {
         myProfile = me; renderNav();
       });
     }).then(function () {
+      renderNav(); // badge de novidades (pendentes) pode ter mudado
       renderAdminList(box);
       showMsg(okMsg, "ok");
     }).catch(function (e) { busy(btn, false); showMsg(e.message, "err"); });
@@ -1401,7 +2171,10 @@ function renderAccount() {
   var hint = installHint(); if (hint) app.appendChild(hint);
   app.appendChild(el("p", "muted",
     "Versão web do Pontos Itapaci — mesmo servidor e mesmos pontos do aplicativo Android. " +
-    "Os dados só aparecem para quem o administrador aprovou."));
+    "Os dados só aparecem para quem o administrador aprovou. " +
+    "Novidades: a aba 🔔 avisa pontos novos de outras pessoas" +
+    (isAdmin() ? " e cadastros pendentes" : "") +
+    " desde a última leitura neste aparelho."));
   var out = el("button", "btn danger block", "Sair da conta");
   out.type = "button";
   out.addEventListener("click", doLogout);
@@ -1434,7 +2207,11 @@ function boot() {
     }
     myProfile = profile;
     if (profile.status !== "aprovado") { renderWaiting(); return null; }
+    ensureNovidadesBaseline(); // 1ª vez: base = agora (sem inundar)
     return fetchPontos().then(function () {
+      // Admin: cadastros pendentes alimentam o badge de novidades.
+      return isAdmin() ? fetchProfiles().catch(function () { return null; }) : null;
+    }).then(function () {
       currentView = "pontos";
       renderNav();
       renderList();
